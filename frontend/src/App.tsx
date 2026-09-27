@@ -1,0 +1,62 @@
+import { Loader2 } from "lucide-react";
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { useApi } from "./lib/api";
+import type { Health } from "./lib/types";
+
+const AssistantPage = lazy(() => import("./pages/Assistant"));
+const BenchmarkPage = lazy(() => import("./pages/Benchmark"));
+const IntelligencePage = lazy(() => import("./pages/Intelligence"));
+const InterventionsPage = lazy(() => import("./pages/Interventions"));
+const MapPage = lazy(() => import("./pages/MapView"));
+const OverviewPage = lazy(() => import("./pages/Overview"));
+const ProjectPage = lazy(() => import("./pages/Project"));
+const ProjectsPage = lazy(() => import("./pages/Projects"));
+const TrustPage = lazy(() => import("./pages/Trust"));
+const WarningsPage = lazy(() => import("./pages/Warnings"));
+
+export default function App() {
+  const health = useApi<Health>("/health", { refetchInterval: 4000 });
+  const status = health.data?.status;
+  if (status !== "ready") {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 bg-brand-900 p-6 text-center text-slate-200">
+        <img src="/favicon.svg" className="h-14 w-14" alt="" />
+        <h1 className="text-2xl font-semibold text-white">PAIMANA PRISM</h1>
+        {health.isError ? (
+          <p className="max-w-md text-sm text-red-300">
+            Cannot reach the PRISM API. Start it with <code className="rounded bg-white/10 px-1">uvicorn prism.api.main:app</code>.
+          </p>
+        ) : status === "error" ? (
+          <p className="max-w-md text-sm text-red-300">Pipeline failed: {health.data?.detail}</p>
+        ) : (
+          <p className="flex items-center gap-2 text-sm">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Validating data, training risk models and computing explanations… (first start takes ~2 minutes)
+          </p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <Suspense fallback={
+      <div className="flex h-full items-center justify-center text-sm text-slate-500"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…</div>
+    }>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="warnings" element={<WarningsPage />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:id" element={<ProjectPage />} />
+          <Route path="map" element={<MapPage />} />
+          <Route path="intelligence" element={<IntelligencePage />} />
+          <Route path="interventions" element={<InterventionsPage />} />
+          <Route path="assistant" element={<AssistantPage />} />
+          <Route path="models" element={<BenchmarkPage />} />
+          <Route path="trust" element={<TrustPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}

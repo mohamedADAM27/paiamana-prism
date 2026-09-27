@@ -6,3 +6,4 @@ data/prism.db
 node_modules/
 frontend/dist/
 .env
+*.tsbuildinfo

@@ -6,8 +6,8 @@ Labels look *forward* h in {3, 6, 12} months:
 
   cost            cost growth rises by >= COST_EVENT_PP points (a new escalation)
   schedule        revised completion slips by >= SCHEDULE_EVENT_MONTHS more months
-  implementation  progress over the window < STALL_RATIO x what the remaining
-                  schedule requires (a stall / bottleneck)
+  implementation  progress over the window < STALL_RATIO x the project's planned
+                  average pace (a stall / bottleneck)
 
 Labels are left NaN when the future window is not yet observed (censored).
 """
@@ -156,12 +156,15 @@ def add_labels(f: pd.DataFrame) -> pd.DataFrame:
 
         cost_evt = (fut_cost - f["cost_growth_pct"]) >= COST_EVENT_PP
         sched_evt = (fut_slip - f["slip_months"]) >= SCHEDULE_EVENT_MONTHS
-        need = np.minimum(f["required_velocity"] * h, 100 - f["progress"])
+        # stall = far below the project's own planned pace (overdue projects are not penalised
+        # for the impossible catch-up velocity their revised date would imply)
+        need = np.minimum(100 / f["planned_months"] * h, 100 - f["progress"])
         stall_evt = ((fut_prog - f["progress"]) < STALL_RATIO * need) & (fut_prog < 99.5)
+        mobilising = f["elapsed_months"] < 4  # slow start-up months are normal, not a stall
 
         f[f"y_cost_{h}"] = cost_evt.astype(float).where(known)
         f[f"y_schedule_{h}"] = sched_evt.astype(float).where(known)
-        f[f"y_implementation_{h}"] = stall_evt.astype(float).where(known)
+        f[f"y_implementation_{h}"] = stall_evt.astype(float).where(known & ~mobilising)
     # final outcomes (for cost/time overrun regression, completed projects only)
     f["final_cost_growth_pct"] = g["cost_growth_pct"].transform("last").where(completed)
     f["final_slip_months"] = g["slip_months"].transform("last").where(completed)

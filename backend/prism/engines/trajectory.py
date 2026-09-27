@@ -76,12 +76,14 @@ def early_warnings(latest: pd.DataFrame, thresholds: dict) -> pd.DataFrame:
 
 def rag_status(latest: pd.DataFrame, warnings: pd.DataFrame) -> pd.Series:
     """Red: 3-month warnings in two or more dimensions, a 3-month warning on a deteriorating
-    project, or composite risk >= RAG_RED. Amber: any other warning or composite >= RAG_AMBER.
+    project, or composite risk >= RAG_RED. Amber: a 3/6-month or anomaly warning, or composite
+    >= RAG_AMBER (12-month warnings alone keep a project on the watch list, not Amber).
     Completed projects are reported as Completed."""
     w = warnings[warnings["source"] == "model"]
     n3 = latest["project_id"].map(w[w["horizon_months"] == 3].groupby("project_id").size()).fillna(0)
     deteriorating = latest["trajectory"].isin(["Deteriorating", "Rapidly Deteriorating"])
     red = (n3 >= 2) | ((n3 >= 1) & deteriorating) | (latest["risk_composite"] >= RAG_RED)
-    amber = latest["project_id"].isin(warnings["project_id"]) | (latest["risk_composite"] >= RAG_AMBER)
+    near = warnings[(warnings["horizon_months"] <= 6) | (warnings["source"] == "anomaly")]
+    amber = latest["project_id"].isin(near["project_id"]) | (latest["risk_composite"] >= RAG_AMBER)
     out = np.select([latest["status"] != "Ongoing", red, amber], ["Completed", "Red", "Amber"], default="Green")
     return pd.Series(out, index=latest.index)

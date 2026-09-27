@@ -64,8 +64,13 @@ def split_projects(project_ids: np.ndarray, seed: int) -> dict[str, set]:
     return {"train": set(ids[:a]), "calib": set(ids[a:b]), "test": set(ids[b:])}
 
 
-def _best_threshold(y: np.ndarray, p: np.ndarray, beta: float = 1.25) -> float:
-    """F-beta optimal threshold; beta > 1 slightly favours recall, as missing a warning costs more than a false alarm."""
+# Alert policy per horizon: urgent 3-month (Critical) alerts must be precise enough to act on,
+# so their threshold favours precision; 6- and 12-month alerts balance precision and recall.
+ALERT_BETA = {3: 0.7, 6: 1.0, 12: 1.0}
+
+
+def _best_threshold(y: np.ndarray, p: np.ndarray, beta: float = 1.0) -> float:
+    """F-beta optimal alert threshold (beta < 1 favours precision, beta > 1 favours recall)."""
     grid = np.unique(np.quantile(p, np.linspace(0.3, 0.995, 120)))
     scores = [fbeta_score(y, p >= t, beta=beta, zero_division=0) for t in grid]
     return float(grid[int(np.argmax(scores))])
@@ -154,7 +159,8 @@ class RiskSuite:
                 test_p = {}
                 for name, model in algos.items():
                     model.fit(X_tr, y_tr)
-                    thr = _best_threshold(ca[label].to_numpy(int), model.predict_proba(ca[ALL_FEATURES])[:, 1])
+                    thr = _best_threshold(ca[label].to_numpy(int), model.predict_proba(ca[ALL_FEATURES])[:, 1],
+                                          beta=ALERT_BETA[h])
                     p = model.predict_proba(te[ALL_FEATURES])[:, 1]
                     test_p[name] = p
                     self.benchmark.append({"dimension": dim, "horizon": h, "model": name,
