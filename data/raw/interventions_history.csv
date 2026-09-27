@@ -1,0 +1,560 @@
+project_id,intervention_month,action_type,description,authority
+PRJ-00001,2023-06-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00001,2025-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00005,2015-11-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00008,2022-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00012,2018-12-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00018,2026-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00020,2015-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00020,2017-09-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00022,2026-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00028,2018-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00028,2018-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00028,2019-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00028,2019-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00028,2021-10-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00028,2022-03-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00029,2022-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00029,2025-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00031,2015-11-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00031,2020-12-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00032,2025-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00032,2025-05-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00033,2022-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00041,2024-12-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00041,2025-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00043,2025-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00043,2025-02-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00048,2025-03-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00055,2023-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00056,2025-12-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00057,2020-02-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00057,2020-04-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00057,2021-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00057,2022-12-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00058,2025-05-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00059,2017-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00059,2019-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00059,2021-11-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00059,2022-05-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00067,2019-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00067,2020-11-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00067,2021-02-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00069,2019-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00072,2024-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00074,2024-11-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00074,2025-07-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00075,2026-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00076,2024-12-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00084,2020-07-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00085,2026-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00089,2020-12-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00089,2021-01-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00089,2025-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00090,2023-09-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00092,2018-02-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00094,2017-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00094,2018-08-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00094,2019-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00094,2022-08-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00094,2024-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00094,2025-09-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00099,2025-08-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00100,2025-02-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00101,2026-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00102,2024-11-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00104,2025-04-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00104,2025-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00109,2024-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00111,2022-03-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00112,2021-06-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00115,2024-05-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00119,2019-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00119,2022-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00119,2022-07-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00119,2026-01-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00121,2024-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00124,2019-03-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00133,2016-11-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00133,2017-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00133,2018-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00133,2019-01-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00133,2020-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00134,2020-05-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00136,2026-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00137,2021-10-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00140,2017-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00140,2017-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00142,2018-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00144,2025-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00146,2018-10-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00150,2024-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00151,2021-08-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00151,2022-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00151,2022-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00151,2024-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00152,2023-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00159,2025-08-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00160,2020-08-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00162,2016-09-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00168,2020-03-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00169,2016-08-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00170,2021-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00171,2022-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00175,2023-05-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00178,2024-05-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00179,2023-04-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00179,2024-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00179,2024-12-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00181,2020-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00182,2023-05-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00182,2023-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00185,2019-05-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00185,2019-11-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00185,2020-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00187,2021-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00190,2021-04-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00190,2021-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00190,2024-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00194,2017-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00194,2019-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00194,2022-09-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00195,2022-03-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00201,2020-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00202,2022-06-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00202,2024-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00204,2019-03-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00204,2021-09-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00204,2023-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00204,2023-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00208,2018-10-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00208,2022-01-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00212,2016-06-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00212,2019-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00212,2019-09-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00212,2020-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00214,2022-05-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00216,2021-08-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00217,2026-04-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00221,2019-10-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00226,2018-10-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00230,2025-04-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00235,2015-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00237,2025-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00237,2025-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00238,2023-09-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00240,2020-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00240,2021-06-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00240,2021-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00241,2020-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00241,2023-10-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00244,2024-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00246,2024-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00247,2023-09-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00248,2023-09-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00248,2025-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00250,2022-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00251,2017-04-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00251,2018-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00251,2018-03-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00252,2019-05-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00253,2017-12-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00256,2024-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00257,2023-12-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00257,2025-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00258,2024-05-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00259,2024-12-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00259,2025-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00259,2025-10-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00266,2025-03-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00267,2021-08-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00268,2022-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00269,2015-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00269,2017-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00270,2023-11-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00270,2025-02-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00271,2024-12-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00273,2019-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00274,2022-02-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00275,2018-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00275,2021-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00276,2023-03-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00277,2022-11-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00278,2024-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00279,2025-01-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00282,2016-02-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00282,2022-12-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00284,2023-02-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00284,2023-08-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00285,2023-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00285,2023-03-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00285,2026-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00286,2016-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00286,2017-10-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00286,2018-01-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00289,2025-12-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00290,2021-06-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00290,2023-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00290,2023-08-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00291,2024-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00294,2022-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00294,2025-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00295,2020-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00295,2020-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00295,2024-12-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00295,2025-10-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00297,2023-04-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00298,2014-12-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00298,2016-11-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00298,2017-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00298,2020-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00301,2017-06-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00301,2019-05-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00301,2019-06-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00301,2021-11-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00303,2019-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00303,2020-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00303,2023-07-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00303,2025-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00310,2026-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00311,2022-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00312,2024-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00315,2023-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00318,2025-12-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00320,2025-05-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00320,2025-06-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00320,2025-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00320,2026-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00327,2023-12-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00327,2024-03-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00329,2016-12-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00329,2018-12-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00331,2024-08-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00332,2016-12-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00332,2018-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00332,2020-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00334,2016-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00334,2018-09-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00336,2020-04-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00337,2017-05-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00337,2020-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00340,2022-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00341,2023-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00341,2024-07-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00341,2025-02-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00342,2017-10-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00342,2019-02-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00343,2025-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00344,2023-10-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00346,2019-06-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00346,2025-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00347,2025-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00348,2025-12-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00349,2023-03-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00350,2024-07-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00350,2024-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00350,2026-01-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00352,2021-01-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00352,2021-02-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00354,2014-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00355,2025-01-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00355,2025-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00356,2025-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00356,2026-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00357,2021-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00357,2022-04-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00358,2021-08-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00358,2023-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00358,2023-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00359,2020-02-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00360,2017-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00363,2026-03-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00363,2026-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00364,2022-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00371,2017-01-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00375,2025-09-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00377,2023-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00378,2018-12-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00378,2019-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00380,2018-12-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00381,2016-10-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00382,2024-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00383,2011-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00383,2016-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00388,2021-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00388,2021-10-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00388,2024-06-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00388,2024-08-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00388,2026-04-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00389,2025-05-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00392,2022-04-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00392,2022-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00392,2022-12-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00394,2021-03-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00394,2021-10-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00394,2023-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00394,2024-05-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00394,2026-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00395,2016-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00395,2019-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00396,2025-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00397,2021-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00397,2022-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00397,2024-05-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00398,2021-07-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00398,2025-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00399,2024-06-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00403,2020-02-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00404,2022-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00404,2022-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00404,2023-09-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00404,2023-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00405,2025-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00407,2026-03-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00410,2024-05-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00410,2025-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00414,2024-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00416,2018-08-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00416,2023-01-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00416,2023-04-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00417,2019-07-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00417,2020-05-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00419,2019-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00419,2020-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00420,2022-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00420,2023-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00423,2025-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00425,2025-03-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00427,2020-05-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00432,2023-05-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00432,2023-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00433,2020-02-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00433,2020-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00433,2020-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00435,2016-04-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00435,2017-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00441,2025-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00443,2022-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00445,2022-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00446,2025-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00449,2017-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00450,2019-04-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00451,2024-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00452,2013-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00452,2013-07-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00452,2014-08-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00454,2019-05-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00454,2024-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00455,2021-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00458,2023-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00458,2024-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00459,2025-01-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00459,2025-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00461,2019-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00464,2019-05-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00465,2025-05-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00472,2024-09-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00473,2021-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00474,2021-08-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00474,2022-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00474,2022-08-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00474,2025-05-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00475,2021-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00475,2023-11-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00475,2024-01-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00477,2015-10-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00479,2022-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00480,2023-01-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00481,2020-07-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00482,2023-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00482,2024-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00482,2024-08-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00482,2024-11-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00482,2025-02-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00483,2026-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00484,2020-11-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00486,2026-04-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00488,2026-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00492,2021-06-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00492,2023-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00492,2023-10-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00493,2021-01-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00495,2018-06-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00495,2020-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00495,2021-01-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00495,2022-05-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00495,2022-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00497,2025-10-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00498,2025-04-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00499,2019-09-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00500,2024-02-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00502,2026-04-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00504,2025-07-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00504,2025-09-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00504,2025-10-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00504,2025-11-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00506,2025-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00507,2015-06-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00507,2016-05-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00507,2019-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00509,2022-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00509,2022-11-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00509,2025-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00512,2021-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00512,2025-06-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00513,2025-05-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00516,2023-10-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00517,2019-11-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00517,2020-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00519,2016-07-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00522,2023-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00522,2024-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00523,2016-04-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00523,2018-08-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00523,2018-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00524,2023-05-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00524,2023-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00524,2023-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00524,2025-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00529,2025-08-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00532,2013-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00532,2016-05-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00534,2024-07-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00537,2024-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00539,2021-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00540,2017-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00540,2017-03-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00543,2024-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00545,2024-08-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00546,2024-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00547,2026-01-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00551,2019-05-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00553,2026-01-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00556,2024-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00557,2019-12-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00557,2022-06-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00557,2023-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00559,2022-08-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00559,2024-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00560,2025-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00561,2023-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00561,2025-03-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00562,2025-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00565,2025-07-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00569,2020-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00576,2021-03-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00576,2025-05-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00576,2025-07-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00579,2024-07-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00582,2022-01-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00586,2018-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00586,2018-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00586,2019-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00588,2025-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00588,2025-09-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00590,2016-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00590,2017-09-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00590,2019-08-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00592,2022-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00592,2024-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00592,2024-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00592,2026-01-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00594,2017-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00595,2025-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00596,2022-05-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00596,2023-02-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00600,2024-01-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00605,2022-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00605,2023-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00605,2025-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00605,2025-11-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00605,2026-01-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00606,2022-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00607,2017-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00607,2021-02-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00608,2023-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00608,2025-06-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00609,2024-01-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00609,2024-04-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,IPMD
+PRJ-00609,2025-05-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00609,2025-08-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00610,2017-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00610,2017-11-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00612,2020-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00613,2026-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00616,2025-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00616,2025-05-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00617,2026-04-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00618,2022-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00618,2024-07-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00619,2025-01-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00621,2019-08-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00623,2024-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00626,2018-08-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00626,2022-04-01,funds_released,Additional funds released by Ministry of Finance,PMG
+PRJ-00627,2021-10-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00631,2026-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00632,2021-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00633,2024-12-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00633,2025-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00633,2025-05-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00637,2023-11-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00637,2025-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00642,2025-08-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00643,2018-12-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00644,2017-12-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00644,2023-09-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00650,2025-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00650,2026-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00652,2021-06-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00652,2022-09-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00653,2022-04-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00653,2022-08-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00653,2023-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00653,2025-01-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00653,2025-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,PMG
+PRJ-00653,2025-12-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Cabinet Secretariat
+PRJ-00655,2023-02-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00656,2017-11-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00659,2025-08-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry
+PRJ-00660,2024-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Cabinet Secretariat
+PRJ-00660,2025-09-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00662,2019-09-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00663,2017-03-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00663,2019-02-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00664,2023-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00665,2023-04-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00665,2023-05-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,PMG
+PRJ-00668,2015-02-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00668,2015-03-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00670,2025-03-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,PMG
+PRJ-00673,2024-06-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00673,2024-09-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Line Ministry
+PRJ-00674,2025-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00676,2016-08-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00679,2020-01-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00679,2025-04-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00681,2021-07-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00681,2022-11-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00681,2022-12-01,site_inspection,Targeted site inspection by IPMD team,Line Ministry
+PRJ-00683,2025-02-01,pmg_review,Taken up in PRAGATI / PMG review meeting,Line Ministry
+PRJ-00685,2025-12-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00686,2019-10-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00687,2021-09-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00687,2021-10-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00687,2022-05-01,pmg_review,Taken up in PRAGATI / PMG review meeting,IPMD
+PRJ-00687,2024-10-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00687,2025-02-01,funds_released,Additional funds released by Ministry of Finance,Cabinet Secretariat
+PRJ-00688,2013-08-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00688,2013-09-01,site_inspection,Targeted site inspection by IPMD team,Cabinet Secretariat
+PRJ-00689,2019-02-01,clearance_expedited,Clearance expedited by inter-ministerial committee,Line Ministry
+PRJ-00689,2023-11-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Cabinet Secretariat
+PRJ-00689,2025-02-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,Cabinet Secretariat
+PRJ-00689,2025-04-01,site_inspection,Targeted site inspection by IPMD team,PMG
+PRJ-00693,2024-12-01,state_coordination,Chief Secretary level coordination meeting for land/RoW,Line Ministry
+PRJ-00695,2021-04-01,contractor_action,Contractor replaced / risk-and-cost re-tendering initiated,IPMD
+PRJ-00695,2021-07-01,clearance_expedited,Clearance expedited by inter-ministerial committee,PMG
+PRJ-00699,2017-09-01,site_inspection,Targeted site inspection by IPMD team,IPMD
+PRJ-00699,2019-03-01,clearance_expedited,Clearance expedited by inter-ministerial committee,IPMD
+PRJ-00699,2020-06-01,funds_released,Additional funds released by Ministry of Finance,IPMD
+PRJ-00699,2020-11-01,funds_released,Additional funds released by Ministry of Finance,Line Ministry

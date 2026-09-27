@@ -1,0 +1,60 @@
+"""Central configuration for PAIMANA PRISM.
+
+Everything tunable lives here and can be overridden through environment
+variables (prefixed ``PRISM_``) so the same code runs on a laptop, in Docker,
+or inside an air-gapped ministry network.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(f"PRISM_{name}", default)
+
+
+@dataclass(frozen=True)
+class Settings:
+    data_dir: Path = field(default_factory=lambda: Path(_env("DATA_DIR", str(REPO_ROOT / "data"))))
+    # Ollama (local, air-gapped LLM). Qwen 2.5 3B keeps the footprint laptop-sized.
+    ollama_host: str = field(default_factory=lambda: _env("OLLAMA_HOST", "http://localhost:11434"))
+    ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL", "qwen2.5:3b"))
+    ollama_timeout_s: float = field(default_factory=lambda: float(_env("OLLAMA_TIMEOUT", "60")))
+    llm_enabled: bool = field(default_factory=lambda: _env("LLM_ENABLED", "1") == "1")
+    cors_origins: tuple[str, ...] = field(
+        default_factory=lambda: tuple(_env("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","))
+    )
+    random_seed: int = 42
+
+    @property
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw"
+
+    @property
+    def artifact_dir(self) -> Path:
+        return self.data_dir / "artifacts"
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "prism.db"
+
+
+# Early-warning horizons (months) from the proposal: 3, 6 and 12-month warnings.
+HORIZONS: tuple[int, ...] = (3, 6, 12)
+# The three risk dimensions tracked for every project.
+DIMENSIONS: tuple[str, ...] = ("cost", "schedule", "implementation")
+
+# Event definitions used to build early-warning labels (see engines/features.py).
+COST_EVENT_PP = 5.0          # cost growth rises by >= 5 percentage points of original cost
+SCHEDULE_EVENT_MONTHS = 3    # revised completion slips by >= 3 more months
+STALL_RATIO = 0.5            # realised progress < 50% of what the remaining schedule requires
+
+# Composite risk (0-100) bands used together with active warnings for Red/Amber/Green.
+RAG_RED = 45.0
+RAG_AMBER = 20.0
+
+settings = Settings()
