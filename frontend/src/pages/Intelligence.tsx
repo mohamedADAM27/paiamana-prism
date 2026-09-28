@@ -10,6 +10,7 @@ interface Fp {
 }
 interface Ent { name: string; projects: number; ongoing: number; completed: number; avg_slip: number; avg_cost_growth: number; avg_risk: number; delayed_share: number; red: number }
 interface Intel {
+  issue_basis: "remarks" | "signals";
   bottleneck_frequency: { window_months: number; overall: { category: string; label: string; projects: number }[] };
   bottleneck_impact: { category: string; label: string; n_reports: number; cost_lift: number; schedule_lift: number; stall_lift: number; cost_event_rate: number; schedule_event_rate: number }[];
   recurring: { project_id: string; project_name: string; ministry: string; label: string; months_unresolved: number }[];
@@ -28,17 +29,25 @@ export default function IntelligencePage() {
 
   return (
     <>
-      <PageHeader title="Portfolio intelligence" subtitle="From project analysis to systemic insight: recurring bottlenecks, where risk concentrates, and which issues precede overruns." />
+      <PageHeader title="Systemic patterns" subtitle="From project analysis to systemic insight: which delivery issues are widespread, which ones precede overruns, where risk concentrates and which issues become chronic." />
+      {data.issue_basis === "signals" && (
+        <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
+          The Flash Reports carry no free-text remarks, so issues are <b>derived from the reported figures</b>: stalled progress,
+          overdue completion, recent schedule or cost revisions, spending ahead of progress, and falling far behind the original plan.
+          With remark-bearing exports, PRISM classifies the remarks (land, clearances, contractor, funding, …) instead.
+        </div>
+      )}
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title={`Most widespread bottlenecks (last ${data.bottleneck_frequency.window_months} months)`} subtitle="Projects reporting each category, extracted from free-text remarks">
+        <Card title={`Most widespread issues (last ${data.bottleneck_frequency.window_months} months)`}
+          subtitle={data.issue_basis === "signals" ? "Projects showing each issue signal in any month" : "Projects reporting each category, extracted from free-text remarks"}>
           <EChart height={300} option={{
             tooltip: {}, grid: { left: 210, right: 40, top: 10, bottom: 20 },
-            xAxis: { type: "value", splitLine: { lineStyle: { color: "#f1f5f9" } } },
+            xAxis: { type: "value", splitNumber: 4, axisLabel: { hideOverlap: true }, splitLine: { lineStyle: { color: "#f1f5f9" } } },
             yAxis: { type: "category", inverse: true, data: bf.map((b) => b.label) },
             series: [{ type: "bar", data: bf.map((b) => b.projects), itemStyle: { color: "#1e40af", borderRadius: 4 }, label: { show: true, position: "right" }, barWidth: 14 }],
           }} />
         </Card>
-        <Card title="Which bottlenecks precede overruns?" subtitle="Lift in 6-month event rate when a bottleneck is reported vs months with none (1.0 = no effect)">
+        <Card title="Which issues precede overruns?" subtitle="How much more likely a cost escalation, slip or stall is in the next 6 months when the issue is present, vs months without any issue (1.0 = no effect)">
           <EChart height={300} option={{
             tooltip: { trigger: "axis" }, legend: { top: 0 }, grid: { left: 210, right: 20, top: 30, bottom: 20 },
             xAxis: { type: "value", splitLine: { lineStyle: { color: "#f1f5f9" } } },
@@ -97,12 +106,12 @@ export default function IntelligencePage() {
         </Card>
       </div>
 
-      <Card className="mt-4" title="Recurring (unresolved) bottlenecks" subtitle="Ongoing projects reporting the same issue for 4+ consecutive months" bodyClass="p-0">
+      <Card className="mt-4" title={`Chronic issues (${data.recurring.length} projects)`} subtitle="Ongoing projects showing the same issue for 4+ consecutive months" bodyClass="p-0">
         <div className="max-h-96 overflow-auto">
           <table className="tbl">
             <thead><tr><th>Project</th><th>Ministry</th><th>Bottleneck</th><th className="text-right">Months unresolved</th></tr></thead>
             <tbody>
-              {data.recurring.map((r) => (
+              {data.recurring.slice(0, 200).map((r) => (
                 <tr key={r.project_id}><td><Link className="font-medium text-brand-700 hover:underline" to={`/projects/${r.project_id}`}>{r.project_name}</Link><div className="muted">{r.project_id}</div></td>
                   <td>{r.ministry}</td><td>{r.label}</td><td className="text-right font-semibold">{r.months_unresolved}</td></tr>
               ))}

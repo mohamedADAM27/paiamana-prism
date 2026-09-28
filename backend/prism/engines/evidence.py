@@ -40,6 +40,38 @@ PATHWAYS = {
 }
 
 
+def review_pathways(driver_sets: dict[str, list[dict]], data_confidence: float) -> list[dict]:
+    """Suggested review pathways from the factors currently raising each risk dimension."""
+    pathways, seen = [], set()
+    for dim in DIMENSIONS:
+        for d in driver_sets[dim]:
+            if d["shap"] > 0 and d["feature"] in PATHWAYS and PATHWAYS[d["feature"]][1] not in seen:
+                seen.add(PATHWAYS[d["feature"]][1])
+                pathways.append({"action_type": PATHWAYS[d["feature"]][0], "text": PATHWAYS[d["feature"]][1],
+                                 "because": f"{d['label']} is raising {DIM_LABEL[dim].lower()} risk"})
+    if data_confidence < 70:
+        pathways.insert(0, {"action_type": "site_inspection", "text": "Verify the reported data before acting on the scores",
+                            "because": "data confidence is low"})
+    return pathways
+
+
+def action_queue(state, recent_ids: set[str], limit: int = 20) -> list[dict]:
+    """Highest-priority ongoing projects without a recent decision, each with its top review pathway."""
+    live = state.latest[(state.latest["status"] == "Ongoing") & ~state.latest["project_id"].isin(recent_ids)]
+    out = []
+    for pos, r in live.sort_values("priority_index", ascending=False).head(limit).iterrows():
+        x_row = state.latest.loc[pos, ALL_FEATURES]
+        ds = {dim: drivers(state.shap_latest[(dim, 6)][pos], x_row, top_n=4) for dim in DIMENSIONS}
+        pw = review_pathways(ds, float(r["data_confidence"]))
+        w = state.warnings[state.warnings["project_id"] == r["project_id"]]
+        out.append({"project_id": r["project_id"], "project_name": r["project_name"], "ministry": r["ministry"],
+                    "rag": r["rag"], "trajectory": r["trajectory"], "priority_index": round(float(r["priority_index"]), 1),
+                    "risk_composite": round(float(r["risk_composite"]), 1),
+                    "warnings": [f"{x.warning} within {x.horizon_months} months" for x in w.itertuples()][:3],
+                    "pathways": pw[:3]})
+    return out
+
+
 class Evidence:
     def __init__(self):
         self.items: list[dict] = []
@@ -147,16 +179,7 @@ def project_evidence(state, project_id: str, interventions: list[dict] | None = 
                f"Intervention ({iv['intervention_month']}): {iv['description']} -- outcome: {iv.get('outcome', 'n/a')}"
                + (f", risk change {iv['delta_risk']:+.1f} points." if iv.get("delta_risk") is not None else "."))
 
-    pathways, seen = [], set()
-    for dim in DIMENSIONS:
-        for d in driver_sets[dim]:
-            if d["shap"] > 0 and d["feature"] in PATHWAYS and PATHWAYS[d["feature"]][1] not in seen:
-                seen.add(PATHWAYS[d["feature"]][1])
-                pathways.append({"action_type": PATHWAYS[d["feature"]][0], "text": PATHWAYS[d["feature"]][1],
-                                 "because": f"{d['label']} is raising {DIM_LABEL[dim].lower()} risk"})
-    if r["data_confidence"] < 70:
-        pathways.insert(0, {"action_type": "site_inspection", "text": "Verify the reported data before acting on the scores",
-                            "because": "data confidence is low"})
+    pathways = review_pathways(driver_sets, float(r["data_confidence"]))
 
     return ev.as_dict(scope="project", project_id=project_id, as_of=as_of, drivers=driver_sets, forecast=fc,
                       analogues=analogues, pathways=pathways[:4])
@@ -190,7 +213,23 @@ def portfolio_evidence(state) -> dict:
                f"{x.risk_composite:.1f}/100, RAG {x.rag}, trajectory {x.trajectory}.")
     for b in state.portfolio["bottleneck_frequency"]["overall"][:4]:
         ev.add("bottlenecks", b["label"], b["projects"],
-               f"{b['label']} was reported by {b['projects']} projects in the last 12 months.")
+               f"'{b['label']}' affected {b['projects']} projects in the last 12 months.")
+    try:  # what the latest monthly report changed
+        from prism.engines.analytics import month_changes
+        ch = month_changes(state.panel, state.latest, top=3)
+        sm = ch["summary"]
+        ev.add("changes", "Latest report", sm["reported"],
+               f"The {_m(ch['month'] + '-01')} report covered {sm['reported']} projects: {sm['schedule_slips']} schedule slips "
+               f"(+{sm['months_added']} months in total), {sm['cost_revisions']} cost revisions (+Rs {sm['cost_added_cr']:,.0f} Cr), "
+               f"{sm['completed']} completed and {sm['new']} newly added.")
+        for r in ch["schedule_slips"][:3]:
+            ev.add("changes", r["project_id"], r["months"],
+                   f"{r['project_id']} ({r['project_name']}) slipped {r['months']} months, to {_m(r['to'] + '-01')}.", "months")
+        for r in ch["cost_revisions"][:3]:
+            ev.add("changes", r["project_id"], r["added_cr"],
+                   f"{r['project_id']} ({r['project_name']}) cost revised by +Rs {r['added_cr']:,.0f} Cr.", "Rs Cr")
+    except Exception:  # noqa: BLE001 -- evidence stays usable without this section
+        pass
     for s in state.portfolio["by_sector"][:3]:
         ev.add("sectors", s["name"], s["avg_risk"],
                f"Sector {s['name']}: average composite risk {s['avg_risk']:.1f}/100 across {s['ongoing']} ongoing projects, "

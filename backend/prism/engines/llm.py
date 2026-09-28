@@ -123,6 +123,7 @@ def _evidence_block(evidence: dict) -> str:
 
 # --------------------------------------------------------------------------- deterministic answers
 _INTENTS = [
+    ("changes", r"chang|latest|this month|last month|new report|what happened|update"),
     ("drivers", r"\bwhy\b|driver|cause|reason|explain|factor"),
     ("actions", r"action|recommend|intervention|should|what next|what's next|review|pathway|do about"),
     ("forecast", r"forecast|when|complet|finish|predict|future|expect"),
@@ -150,8 +151,26 @@ def _cite(ev: dict, *cats: str, limit: int = 6) -> list[dict]:
     return [it for c in cats for it in ev["items"] if it["category"] == c][:limit]
 
 
-def _compose(items: list[dict]) -> str:
-    return " ".join(f"{it['text']} [{it['id']}]" for it in items)
+_LEADS = {
+    "drivers": "Here is why the models rate this risk the way they do:",
+    "actions": "The current warnings and the factors behind them:",
+    "forecast": "What the forecasts say:",
+    "cost": "On cost:",
+    "schedule": "On schedule:",
+    "analogues": "How comparable projects turned out:",
+    "trust": "On the quality of the underlying data:",
+    "bottlenecks": "The issues on record:",
+    "warnings": "Current risk status and early warnings:",
+    "priority": "Projects that need attention first (highest Priority Attention Index):",
+    "sectors": "By sector / ministry:",
+    "changes": "What the latest report changed:",
+    "summary": "Summary:",
+}
+
+
+def _compose(items: list[dict], intent: str = "summary") -> str:
+    """A lead sentence followed by one cited bullet per evidence item."""
+    return _LEADS.get(intent, "Summary:") + "\n" + "\n".join(f"- {it['text']} [{it['id']}]" for it in items)
 
 
 def deterministic_answer(question: str, ev: dict) -> str:
@@ -162,6 +181,7 @@ def deterministic_answer(question: str, ev: dict) -> str:
             "forecast": ("forecast",), "analogues": ("analogues",), "trust": ("trust",),
             "bottlenecks": ("remarks",), "warnings": ("risk", "warning"), "priority": ("risk", "warning"),
             "sectors": ("facts",), "actions": ("warning", "drivers"), "summary": ("facts", "risk", "warning"),
+            "changes": ("facts", "forecast"),
         }[intent]
         items = _cite(ev, *by, limit=8)
         if intent == "cost":
@@ -169,16 +189,17 @@ def deterministic_answer(question: str, ev: dict) -> str:
                     [i for i in items if i["category"] == "drivers" and "Cost" in i["label"]]
         if intent == "schedule":
             items = [i for i in items if any(k in i["label"].lower() for k in ("schedule", "velocity", "completion", "time"))]
-        text = _compose(items) if items else "The available evidence does not cover this."
+        text = _compose(items, intent) if items else "The available evidence does not cover this."
         if intent == "actions" and ev.get("pathways"):
-            text += "\n\nReview pathways for consideration: " + "; ".join(
-                f"({i + 1}) {p['text']} -- because {p['because']}" for i, p in enumerate(ev["pathways"])) + "."
+            text += "\n\nReview pathways for consideration:\n" + "\n".join(
+                f"{i + 1}. {p['text']} (because {p['because']})" for i, p in enumerate(ev["pathways"]))
         return text
     by = {"priority": ("priority",), "warnings": ("warnings", "portfolio"), "bottlenecks": ("bottlenecks", "patterns"),
           "sectors": ("sectors", "ministries"), "cost": ("portfolio", "sectors"), "trust": ("portfolio",),
+          "changes": ("changes",), "schedule": ("changes", "warnings"), "drivers": ("patterns", "bottlenecks"),
           }.get(intent, ("portfolio", "warnings", "patterns"))
     items = _cite(ev, *by, limit=8)
-    return _compose(items) if items else "The available evidence does not cover this."
+    return _compose(items, intent) if items else "The available evidence does not cover this."
 
 
 # --------------------------------------------------------------------------- entry point

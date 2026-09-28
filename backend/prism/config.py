@@ -32,6 +32,8 @@ class Settings:
     # "auto": use data/real/ when it contains files, otherwise the synthetic data/raw/.
     # "real" / "synthetic" force one source.
     data_source: str = field(default_factory=lambda: _env("DATA_SOURCE", "auto"))
+    # live feed: how often (seconds) data/reports and data/real are checked for new files; 0 disables
+    watch_interval_s: float = field(default_factory=lambda: float(_env("WATCH_INTERVAL", "30")))
 
     @property
     def raw_dir(self) -> Path:

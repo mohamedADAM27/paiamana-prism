@@ -10,3 +10,7 @@ frontend/dist/
 
 # synthetic demo data is generated on demand (python -m prism.data.generator)
 data/raw/
+.venv/
+venv/
+*.log
+data/prism.db-*

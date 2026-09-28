@@ -134,11 +134,18 @@ def build_state(raw_dir: Path | None = None, source: str = "custom") -> PrismSta
     sample = feats.sample(min(len(feats), 4000), random_state=settings.random_seed)
     gshap = global_shap(shap_for_latest(suite, sample))
 
-    freq = pf.bottleneck_frequency(panel)
-    impact = pf.bottleneck_impact(panel)
+    # systemic issues: from free-text remarks when the source has them, otherwise from figure-derived signals
+    if pf.remarks_available(panel):
+        issue_panel, issue_latest, labels, basis = panel, latest, pf.CATEGORY_LABELS, "remarks"
+    else:
+        issue_panel, issue_latest = pf.with_issue_signals(panel, latest)
+        labels, basis = pf.SIGNAL_LABELS, "signals"
+    freq = pf.bottleneck_frequency(issue_panel, labels=labels)
+    impact = pf.bottleneck_impact(issue_panel, labels=labels)
     portfolio = {
+        "issue_basis": basis,
         "bottleneck_frequency": freq, "bottleneck_impact": impact,
-        "recurring": pf.recurring_bottlenecks(panel, latest),
+        "recurring": pf.recurring_bottlenecks(issue_panel, issue_latest, labels=labels),
         "by_ministry": pf.fingerprints(latest, "ministry"), "by_sector": pf.fingerprints(latest, "sector"),
         "by_state": pf.fingerprints(latest, "state"), "agencies": pf.entity_benchmark(latest, "implementing_agency"),
         "contractors": pf.entity_benchmark(latest, "contractor_name"),

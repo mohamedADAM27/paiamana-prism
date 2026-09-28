@@ -2,12 +2,15 @@ import { Loader2 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
+import { Logo } from "./components/Logo";
+import { LiveProvider } from "./lib/live";
 import { useApi } from "./lib/api";
 import type { Health } from "./lib/types";
 
 const AssistantPage = lazy(() => import("./pages/Assistant"));
 const BenchmarkPage = lazy(() => import("./pages/Benchmark"));
 const DataPage = lazy(() => import("./pages/Data"));
+const LiveFeedPage = lazy(() => import("./pages/LiveFeed"));
 const TrendsPage = lazy(() => import("./pages/Trends"));
 const BenchmarkingPage = lazy(() => import("./pages/Benchmarking"));
 const CostDriversPage = lazy(() => import("./pages/CostDrivers"));
@@ -26,7 +29,7 @@ export default function App() {
   if (status !== "ready") {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-brand-900 p-6 text-center text-slate-200">
-        <img src="/favicon.svg" className="h-14 w-14" alt="" />
+        <Logo className="h-16 w-16" />
         <h1 className="text-2xl font-semibold text-white">PAIMANA PRISM</h1>
         {health.isError ? (
           <p className="max-w-md text-sm text-red-300">
@@ -48,7 +51,7 @@ export default function App() {
       <div className="flex h-full items-center justify-center text-sm text-slate-500"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…</div>
     }>
       <Routes>
-        <Route element={<Layout />}>
+        <Route element={<LiveProvider><Layout /></LiveProvider>}>
           <Route index element={<OverviewPage />} />
           <Route path="warnings" element={<WarningsPage />} />
           <Route path="projects" element={<ProjectsPage />} />
@@ -60,6 +63,7 @@ export default function App() {
           <Route path="models" element={<BenchmarkPage />} />
           <Route path="trust" element={<TrustPage />} />
           <Route path="data" element={<DataPage />} />
+          <Route path="live" element={<LiveFeedPage />} />
           <Route path="trends" element={<TrendsPage />} />
           <Route path="benchmarking" element={<BenchmarkingPage />} />
           <Route path="cost-drivers" element={<CostDriversPage />} />

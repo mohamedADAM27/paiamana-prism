@@ -7,6 +7,7 @@ import pytest
 _TMP = Path(tempfile.mkdtemp(prefix="prism-test-"))
 os.environ["PRISM_DATA_DIR"] = str(_TMP)
 os.environ["PRISM_LLM_ENABLED"] = "0"
+os.environ["PRISM_WATCH_INTERVAL"] = "0"
 
 
 @pytest.fixture(scope="session")

@@ -8,7 +8,7 @@ def client(state):
 
     main.rt.state = state
     main.rt.store.seed_historical(state.historical_interventions)
-    main.rt.build_async = lambda force=False: None  # never retrain inside tests
+    main.rt.build_async = lambda *a, **k: None  # never retrain inside tests
     with TestClient(main.app) as c:
         yield c
 

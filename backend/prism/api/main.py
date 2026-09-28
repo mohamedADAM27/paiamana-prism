@@ -10,14 +10,18 @@ import math
 import re
 import shutil
 import tempfile
+import asyncio
+import json
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from prism.api.schemas import AskRequest, Health, InterventionCreate, ProjectPage
 from prism.config import DIMENSIONS, HORIZONS, settings
@@ -25,7 +29,7 @@ from prism.engines import analytics
 from prism.engines import interventions as ivx
 from prism.engines import scenarios
 from prism.engines.canonical import EXTENSIONS, load_raw, resolve_source, source_files
-from prism.engines.evidence import portfolio_evidence, project_evidence
+from prism.engines.evidence import action_queue, portfolio_evidence, project_evidence
 from prism.engines.explain import drivers
 from prism.engines.features import ALL_FEATURES
 from prism.engines.forecasting import forecast_project
@@ -33,6 +37,7 @@ from prism.engines.llm import Assistant
 from prism.engines.remarks import CATEGORY_LABELS
 from prism.engines.trajectory import DIM_LABEL
 from prism.engines.trust import ISSUE_LABELS, issue_log
+from prism.events import EventBus
 from prism.pipeline import PrismState, load_or_build
 
 log = logging.getLogger("prism.api")
@@ -46,28 +51,76 @@ class Runtime:
         self.lock = threading.Lock()
         self.building = False
         self.store = ivx.InterventionStore(settings.db_path)
+        self.events = EventBus(settings.db_path)
         self.assistant = Assistant()
         self._iv_cache: tuple[str, int, pd.DataFrame, dict] | None = None
         self.importing = False
         self.import_results: list[dict] = []
+        self.watcher: FolderWatcher | None = None
 
-    def build(self, force: bool = False) -> None:
+    def build(self, force: bool = False, reason: str | None = None) -> None:
         with self.lock:
             if self.building:
                 return
             self.building = True
+        old = self.state
+        started = time.time()
+        if reason:
+            self.events.publish("system", "Retraining models", severity="info", detail=reason)
         try:
             st = load_or_build(force=force)
             self.store.seed_historical(st.historical_interventions)
             self.state, self.error, self._iv_cache = st, None, None
+            self._announce(old, st, started)
         except Exception as e:  # noqa: BLE001
             log.exception("Pipeline build failed")
             self.error = f"{type(e).__name__}: {e}"
+            self.events.publish("system", "Retraining failed -- still showing the previous data", severity="high",
+                                detail=self.error)
         finally:
             self.building = False
 
-    def build_async(self, force: bool = False) -> None:
-        threading.Thread(target=self.build, kwargs={"force": force}, daemon=True).start()
+    def _announce(self, old: PrismState | None, st: PrismState, started: float) -> None:
+        """Publish what changed after a build. At startup the feed is only seeded once (empty feed);
+        after a retrain, genuinely new data announces the latest report's changes and model escalations."""
+        try:
+            if old is None:
+                if self.events.count() == 0:
+                    self.events.publish_many(analytics.change_events(analytics.month_changes(st.panel, st.latest)))
+            else:
+                if old.fingerprint != st.fingerprint:
+                    self.events.publish_many(analytics.change_events(analytics.month_changes(st.panel, st.latest)))
+                self.events.publish_many(analytics.state_diff(old.latest, st.latest, old.warnings, st.warnings))
+                self.events.publish("system", "Models up to date", severity="info",
+                                    detail=f"{st.meta.get('data_source', '')} data as of {st.as_of:%b %Y}, "
+                                           f"{st.meta.get('n_projects')} projects; retrained in {time.time() - started:.0f}s.")
+        except Exception:  # noqa: BLE001 -- the feed must never break the pipeline
+            log.exception("Could not compute change events")
+        if self.watcher:  # files written by this build/import are not "new" to the watcher
+            self.watcher.snapshot = self.watcher.scan()
+        # tells every open dashboard to refetch its data
+        self.events.publish("system", "state_updated", data={"fingerprint": st.fingerprint,
+                                                             "as_of": st.as_of.strftime("%Y-%m")}, persist=False)
+
+    def build_async(self, force: bool = False, reason: str | None = None) -> None:
+        threading.Thread(target=self.build, kwargs={"force": force, "reason": reason}, daemon=True).start()
+
+    def import_and_build(self, reason: str) -> None:
+        """Extract any new Flash Report PDFs, then retrain (used by the watcher and the Import button)."""
+        from prism.data.pdf_import import import_reports
+        self.importing = True
+        try:
+            self.import_results = import_reports(jobs=2)
+            done = [r for r in self.import_results if r["status"] == "imported"]
+            for r in done:
+                self.events.publish("data", f"Imported {Path(r['file']).name}", severity="notice", month=r.get("month"),
+                                    detail=f"{r.get('rows')} projects extracted for {r.get('month')}.")
+        except Exception as e:  # noqa: BLE001
+            self.import_results = [{"file": "-", "status": "error", "detail": str(e)}]
+            self.events.publish("system", "PDF import failed", severity="high", detail=str(e))
+        finally:
+            self.importing = False
+        self.build(force=True, reason=reason)
 
     def require(self) -> PrismState:
         if self.state is None:
@@ -86,6 +139,63 @@ class Runtime:
         return ev, control
 
 
+class FolderWatcher:
+    """Polls data/reports (PDFs) and data/real (CSV/Excel) and retrains when files are added or changed."""
+
+    def __init__(self, runtime: "Runtime", interval: float):
+        self.rt, self.interval = runtime, interval
+        self.snapshot = self.scan()
+        self.last_check: float | None = None
+        self._stop = threading.Event()
+
+    @staticmethod
+    def scan() -> dict[str, tuple[int, int]]:
+        files = {}
+        for folder, patterns in ((settings.data_dir / "reports", ("*.pdf",)),
+                                 (settings.real_dir, ("*.csv", "*.xlsx", "*.xls"))):
+            if folder.is_dir():
+                for pat in patterns:
+                    for p in (folder.rglob(pat) if pat == "*.pdf" else folder.glob(pat)):
+                        st = p.stat()
+                        files[p.relative_to(settings.data_dir).as_posix()] = (st.st_size, int(st.st_mtime))
+        return files
+
+    def check(self) -> list[str]:
+        """One polling step; returns the changed paths (and triggers import + retrain if any)."""
+        self.last_check = time.time()
+        now = self.scan()
+        changed = sorted(k for k in now if self.snapshot.get(k) != now[k])
+        removed = sorted(set(self.snapshot) - set(now))
+        if not (changed or removed) or self.rt.building or self.rt.importing:
+            return []
+        self.snapshot = now
+        for k in changed[:10]:
+            self.rt.events.publish("data", f"New file detected: {Path(k).name}", severity="notice", detail=k)
+        if removed:
+            self.rt.events.publish("data", f"{len(removed)} file(s) removed", severity="info", detail=", ".join(removed[:5]))
+        pdfs = any(k.lower().endswith(".pdf") for k in changed)
+        reason = f"{len(changed) + len(removed)} file change(s) in data/"
+        if pdfs:
+            self.rt.import_and_build(reason)
+        else:
+            self.rt.build(force=True, reason=reason)
+        self.snapshot = self.scan()  # the import itself writes CSVs into data/real
+        return changed + removed
+
+    def run(self) -> None:
+        while not self._stop.wait(self.interval):
+            try:
+                self.check()
+            except Exception:  # noqa: BLE001
+                log.exception("Folder watcher step failed")
+
+    def start(self) -> None:
+        threading.Thread(target=self.run, daemon=True, name="prism-watcher").start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
 rt = Runtime()
 
 
@@ -93,7 +203,12 @@ rt = Runtime()
 async def lifespan(_: FastAPI):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     rt.build_async()
+    if settings.watch_interval_s > 0:
+        rt.watcher = FolderWatcher(rt, settings.watch_interval_s)
+        rt.watcher.start()
     yield
+    if rt.watcher:
+        rt.watcher.stop()
 
 
 app = FastAPI(title="PAIMANA PRISM API", version="1.0.0", lifespan=lifespan,
@@ -146,7 +261,54 @@ def health():
     if rt.state is None:
         return Health(status="error" if rt.error else "warming_up", detail=rt.error, llm=llm)
     return Health(status="ready", as_of=rt.state.as_of.strftime("%Y-%m"), build_seconds=rt.state.build_seconds, llm=llm,
-                  data_source=rt.state.meta.get("data_source"), detail=rt.error, building=rt.building)
+                  data_source=rt.state.meta.get("data_source"), detail=rt.error, building=rt.building or rt.importing,
+                  fingerprint=rt.state.fingerprint, watching=_watch_status())
+
+
+def _watch_status() -> dict:
+    w = rt.watcher
+    return {"enabled": w is not None, "interval_s": settings.watch_interval_s,
+            "folders": ["data/reports", "data/real"], "files": len(w.snapshot) if w else None,
+            "last_check": time.strftime("%H:%M:%S", time.localtime(w.last_check)) if w and w.last_check else None,
+            "listeners": rt.events.subscriber_count}
+
+
+# --------------------------------------------------------------------------- live feed
+@app.get("/api/events", tags=["live"])
+def events(limit: int = Query(100, ge=1, le=500), kind: str | None = None):
+    return rt.events.history(limit, kind)
+
+
+@app.get("/api/events/stream", tags=["live"])
+async def events_stream(request: Request, replay: int = Query(20, ge=0, le=200)):
+    """Server-Sent Events: recent history first, then every new event as it happens."""
+    sub = rt.events.subscribe()
+
+    async def gen():
+        try:
+            yield "retry: 5000\n\n"
+            for e in reversed(rt.events.history(replay)):
+                yield f"id: {e['id']}\nevent: feed\ndata: {json.dumps(e, default=str)}\n\n"
+            while True:
+                try:
+                    e = await asyncio.wait_for(sub[1].get(), timeout=15)
+                    yield f"event: feed\ndata: {json.dumps(e, default=str)}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+                if await request.is_disconnected():
+                    break
+        finally:
+            rt.events.unsubscribe(sub)
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/changes/latest", tags=["live"])
+def latest_changes():
+    """What the latest monthly report changed versus each project's previous report."""
+    st = rt.require()
+    return clean({**analytics.month_changes(st.panel, st.latest), "watching": _watch_status()})
 
 
 @app.get("/api/meta", tags=["system"])
@@ -166,7 +328,7 @@ def meta():
 def rebuild():
     if rt.building:
         return {"status": "already_running"}
-    rt.build_async(force=True)
+    rt.build_async(force=True, reason="Manual retrain requested")
     return {"status": "started"}
 
 
@@ -214,7 +376,8 @@ async def upload(files: list[UploadFile] = File(...)):
             shutil.copy(tmp / n, real / n)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    rt.build_async(force=True)
+    rt.events.publish("data", f"Uploaded {len(names)} file(s)", severity="notice", detail=", ".join(names))
+    rt.build_async(force=True, reason="New data uploaded")
     return {"status": "accepted", "saved": names, "projects": int(raw["master"].shape[0]),
             "monthly_rows": int(raw["monthly"].shape[0]),
             "months": int(raw["monthly"]["report_month"].nunique()), "notes": raw["notes"],
@@ -228,15 +391,7 @@ def import_reports_ep():
         return {"status": "already_running"}
 
     def job():
-        from prism.data.pdf_import import import_reports
-        rt.importing = True
-        try:
-            rt.import_results = import_reports(jobs=4)
-        except Exception as e:  # noqa: BLE001
-            rt.import_results = [{"file": "-", "status": "error", "detail": str(e)}]
-        finally:
-            rt.importing = False
-        rt.build(force=True)
+        rt.import_and_build("Flash Report PDFs imported")
 
     threading.Thread(target=job, daemon=True).start()
     return {"status": "started"}
@@ -277,8 +432,9 @@ def portfolio_summary():
 @app.get("/api/portfolio/intelligence", tags=["portfolio"])
 def portfolio_intelligence():
     st = rt.require()
-    return clean({k: st.portfolio[k] for k in ("bottleneck_frequency", "bottleneck_impact", "recurring", "by_ministry",
-                                                "by_sector", "by_state", "agencies", "contractors", "patterns")})
+    return clean({k: st.portfolio.get(k) for k in ("issue_basis", "bottleneck_frequency", "bottleneck_impact", "recurring",
+                                                    "by_ministry", "by_sector", "by_state", "agencies", "contractors",
+                                                    "patterns")})
 
 
 @app.get("/api/portfolio/trends", tags=["portfolio"])
@@ -486,6 +642,16 @@ def list_interventions(project_id: str | None = None, source: str | None = None,
     })
 
 
+@app.get("/api/interventions/queue", tags=["interventions"])
+def intervention_queue(limit: int = Query(15, ge=1, le=50)):
+    """Action queue: top-priority projects with no decision recorded in the last 3 months."""
+    st = rt.require()
+    raw = rt.store.list()
+    cutoff = (st.as_of - pd.DateOffset(months=3)).strftime("%Y-%m")
+    recent = set(raw.loc[raw["intervention_month"] >= cutoff, "project_id"]) if len(raw) else set()
+    return clean(action_queue(st, recent, limit))
+
+
 @app.post("/api/interventions", tags=["interventions"], status_code=201)
 def create_intervention(body: InterventionCreate):
     st = rt.require()
@@ -493,6 +659,9 @@ def create_intervention(body: InterventionCreate):
     month = body.intervention_month or st.as_of.strftime("%Y-%m")
     row = rt.store.add(body.project_id, month, body.action_type, body.description, body.authority,
                        float(r["risk_composite"]))
+    rt.events.publish("decision", f"Decision recorded: {ivx.ACTION_TYPES.get(body.action_type, body.action_type)}",
+                      severity="notice", project_id=body.project_id,
+                      detail=f"{r['project_name']}: {body.description} (risk at decision {float(r['risk_composite']):.1f})")
     return clean(row)
 
 
@@ -504,12 +673,38 @@ def delete_intervention(iid: int):
 
 
 # --------------------------------------------------------------------------- assistant
+_STOP = {"project", "projects", "what", "which", "when", "where", "about", "status", "risk", "with", "from", "this",
+         "that", "their", "there", "will", "complete", "completion", "delay", "delayed", "cost", "should", "construction",
+         "development", "phase", "line", "road", "section", "national", "highway", "railway", "tell", "explain", "show"}
+
+
+def _project_from_question(st: PrismState, question: str) -> str | None:
+    """Scope a question to one project when it names its ID (PM-612068 / N24001425 / PRJ-00001) or,
+    failing that, distinctive words of its name (e.g. "Polavaram")."""
+    q = question.upper()
+    for rx in (r"\b(?:PM|PRJ|OCMS)-[A-Z0-9]+\b", r"\bN\d{8}\b", r"\b\d{6}\b"):
+        for m in re.findall(rx, q):
+            for cand in (m, f"PM-{m}", f"OCMS-{m}"):
+                if (st.latest["project_id"] == cand).any():
+                    return cand
+    words = [w for w in re.findall(r"[a-z0-9]{5,}", question.lower()) if w not in _STOP]
+    if not words:
+        return None
+    names = st.latest["project_name"].str.lower()
+    hits = sum(names.str.contains(rf"\b{re.escape(w)}", regex=True).astype(int) for w in words)
+    best = hits.max()
+    if best == 0 or (hits == best).sum() > 3:
+        return None
+    cands = st.latest[hits == best].sort_values("priority_index", ascending=False)
+    return str(cands["project_id"].iloc[0])
+
+
 @app.post("/api/assistant/ask", tags=["assistant"])
 def ask(body: AskRequest):
     st = rt.require()
     pid = body.project_id
-    if not pid and (m := re.search(r"\bPRJ-\d{5}\b", body.question.upper())):
-        pid = m.group(0)  # the question names a project explicitly
+    if not pid:
+        pid = _project_from_question(st, body.question)
     if pid:
         _project_or_404(st, pid)
         ev, _ = rt.interventions()

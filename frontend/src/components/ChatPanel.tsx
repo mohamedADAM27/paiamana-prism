@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Bot, CheckCircle2, Send, ShieldAlert, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import type { AskResponse } from "../lib/types";
 
@@ -69,6 +70,8 @@ export function ChatPanel({ projectId, suggestions, height = 460 }: { projectId?
                     {t.res.grounding.grounded
                       ? <span className="chip bg-green-100 text-green-700"><CheckCircle2 className="mr-1 h-3 w-3" />Grounded · {t.res.grounding.numbers_checked} numbers verified</span>
                       : <span className="chip bg-red-100 text-red-700"><ShieldAlert className="mr-1 h-3 w-3" />Grounding failed</span>}
+                    {t.res.scope === "project" && t.res.project_id && !projectId &&
+                      <Link to={`/projects/${t.res.project_id}`} className="chip bg-brand-100 text-brand-700">about {t.res.project_id}</Link>}
                     <span>engine: {t.res.engine}</span>
                     <span>{t.res.latency_ms} ms</span>
                   </div>

@@ -150,3 +150,120 @@ def cost_drivers(latest: pd.DataFrame, global_shap: dict) -> dict:
         "by_state": share("state"), "pareto": pareto, "time_cost_link": link, "regression": reg,
         "model_drivers": global_shap.get("cost_12", [])[:12],
     }
+
+
+# --------------------------------------------------------------------------- live feed: what changed
+def month_changes(panel: pd.DataFrame, latest: pd.DataFrame, top: int = 40) -> dict:
+    """What the latest monthly report changed versus each project's previous report."""
+    month = panel["report_month"].max()
+    rep = panel[panel["reported"]] if "reported" in panel.columns else panel
+    rep = rep.sort_values(["project_id", "report_month"])
+    months = sorted(rep["report_month"].unique())
+    prev_month = months[-2] if len(months) > 1 else None
+    info = latest.set_index("project_id")[["project_name", "ministry", "priority_index", "rag"]]
+
+    g = rep.groupby("project_id", sort=False)
+    cur = g.tail(1)
+    cur = cur[cur["report_month"] == month].set_index("project_id")
+    prev = g.nth(-2).set_index("project_id").reindex(cur.index)
+
+    def rows(ids, extra):
+        out = []
+        for pid in ids:
+            i = info.loc[pid] if pid in info.index else None
+            out.append({"project_id": pid, "project_name": None if i is None else i["project_name"],
+                        "ministry": None if i is None else i["ministry"],
+                        "rag": None if i is None else i["rag"], **extra(pid)})
+        return out
+
+    both = prev["report_month"].notna()
+    d_cost = (cur["revised_cost_cr"] - prev["revised_cost_cr"]).where(both)
+    cost_rev = d_cost[(d_cost > 0.01 * prev["revised_cost_cr"])].sort_values(ascending=False)
+    slip = ((cur["revised_completion"].dt.year - prev["revised_completion"].dt.year) * 12
+            + cur["revised_completion"].dt.month - prev["revised_completion"].dt.month).where(both)
+    slips = slip[slip > 0].sort_values(ascending=False)
+    live_cur = cur["status"] == "Ongoing"
+    stalled = cur.index[both & live_cur & ((cur["progress"] - prev["progress"]).abs() <= 0.01) & (cur["progress"] < 99.5)]
+
+    first_seen = panel.groupby("project_id")["report_month"].min()
+    new_ids = first_seen[first_seen == month].index
+    done_ids = cur.index[cur["status"] == "Completed"]
+    last_seen = panel.groupby("project_id")["report_month"].max()
+    left_ids = last_seen[(last_seen == prev_month)].index if prev_month is not None else []
+
+    return {
+        "month": pd.Timestamp(month).strftime("%Y-%m"),
+        "previous_month": pd.Timestamp(prev_month).strftime("%Y-%m") if prev_month is not None else None,
+        "summary": {"reported": int(len(cur)), "cost_revisions": int(len(cost_rev)),
+                    "cost_added_cr": round(float(cost_rev.sum()), 1), "schedule_slips": int(len(slips)),
+                    "months_added": int(slips.sum()), "completed": int(len(done_ids)), "new": int(len(new_ids)),
+                    "left_list": int(len(left_ids)), "no_progress": int(len(stalled))},
+        "cost_revisions": rows(cost_rev.index[:top], lambda p: {
+            "from_cr": round(float(prev.at[p, "revised_cost_cr"]), 1), "to_cr": round(float(cur.at[p, "revised_cost_cr"]), 1),
+            "added_cr": round(float(cost_rev[p]), 1)}),
+        "schedule_slips": rows(slips.index[:top], lambda p: {
+            "from": prev.at[p, "revised_completion"].strftime("%Y-%m"), "to": cur.at[p, "revised_completion"].strftime("%Y-%m"),
+            "months": int(slips[p])}),
+        "completed": rows(list(done_ids[:top]), lambda p: {}),
+        "new": rows(list(new_ids[:top]), lambda p: {"original_cost_cr": round(float(cur.at[p, "original_cost_cr"]), 1)
+                                                    if p in cur.index else None}),
+    }
+
+
+def change_events(ch: dict, max_items: int = 12) -> list[dict]:
+    """Feed events for a monthly report's changes (summary first, then the largest items)."""
+    m, s = ch["month"], ch["summary"]
+    label = pd.Timestamp(m + "-01").strftime("%b %Y")
+    ev = [{"kind": "data", "severity": "notice", "month": m, "title": f"{label} report loaded",
+           "detail": f"{s['reported']} projects reported: {s['cost_revisions']} cost revisions (+Rs {s['cost_added_cr']:,.0f} Cr), "
+                     f"{s['schedule_slips']} schedule slips (+{s['months_added']} months in total), {s['completed']} completed, "
+                     f"{s['new']} newly added.", "data": s}]
+    for r in ch["cost_revisions"][:max_items // 2]:
+        ev.append({"kind": "report", "severity": "high" if r["added_cr"] >= 1000 else "notice", "month": m,
+                   "project_id": r["project_id"], "title": f"Cost revised +Rs {r['added_cr']:,.0f} Cr: {r['project_name']}",
+                   "detail": f"Revised cost Rs {r['from_cr']:,.0f} Cr -> Rs {r['to_cr']:,.0f} Cr ({r['ministry']})."})
+    for r in ch["schedule_slips"][:max_items // 2]:
+        ev.append({"kind": "report", "severity": "high" if r["months"] >= 12 else "notice", "month": m,
+                   "project_id": r["project_id"], "title": f"Completion slipped {r['months']} months: {r['project_name']}",
+                   "detail": f"Anticipated completion {r['from']} -> {r['to']} ({r['ministry']})."})
+    for r in ch["completed"][:3]:
+        ev.append({"kind": "report", "severity": "info", "month": m, "project_id": r["project_id"],
+                   "title": f"Completed: {r['project_name']}", "detail": r["ministry"]})
+    return ev
+
+
+def state_diff(old_latest: pd.DataFrame | None, new_latest: pd.DataFrame, old_warn: pd.DataFrame | None,
+               new_warn: pd.DataFrame, max_items: int = 15) -> list[dict]:
+    """Model-side escalations between two pipeline states (after a retrain on new data)."""
+    if old_latest is None:
+        return []
+    old = old_latest.set_index("project_id")
+    new = new_latest[new_latest["status"] == "Ongoing"].set_index("project_id")
+    common = new.index.intersection(old.index)
+    ev = []
+    became_red = [p for p in common if new.at[p, "rag"] == "Red" and old.at[p, "rag"] != "Red"]
+    became_red.sort(key=lambda p: -float(new.at[p, "priority_index"]))
+    for p in became_red[:max_items]:
+        ev.append({"kind": "warning", "severity": "critical", "project_id": p,
+                   "title": f"Now Red: {new.at[p, 'project_name']}",
+                   "detail": f"Was {old.at[p, 'rag']}; composite risk {old.at[p, 'risk_composite']:.1f} -> "
+                             f"{new.at[p, 'risk_composite']:.1f}, trajectory {new.at[p, 'trajectory']}."})
+    rapid = [p for p in common if new.at[p, "trajectory"] == "Rapidly Deteriorating"
+             and old.at[p, "trajectory"] != "Rapidly Deteriorating" and p not in became_red]
+    for p in rapid[:max_items // 2]:
+        ev.append({"kind": "warning", "severity": "high", "project_id": p,
+                   "title": f"Rapidly deteriorating: {new.at[p, 'project_name']}",
+                   "detail": f"Risk velocity {new.at[p, 'risk_velocity']:+.1f} points/month."})
+    if old_warn is not None and len(new_warn):
+        key = lambda w: set(zip(w["project_id"], w["dimension"], w["severity"]))  # noqa: E731
+        fresh = key(new_warn[new_warn["severity"] == "Critical"]) - key(old_warn)
+        for pid, dim, _ in sorted(fresh)[:max_items // 2]:
+            if pid in new.index and pid not in became_red:
+                ev.append({"kind": "warning", "severity": "high", "project_id": pid,
+                           "title": f"New critical {dim} warning: {new.at[pid, 'project_name']}",
+                           "detail": "Expected within 3 months."})
+    if became_red or rapid:
+        ev.insert(0, {"kind": "warning", "severity": "high",
+                      "title": f"{len(became_red)} project(s) turned Red, {len(rapid)} started deteriorating rapidly",
+                      "detail": "Compared with the previous model run."})
+    return ev

@@ -1,11 +1,32 @@
-import { AlertOctagon, IndianRupee, Lightbulb, TrendingUp } from "lucide-react";
+import { AlertOctagon, IndianRupee, Lightbulb, Radio, TrendingUp } from "lucide-react";
+import clsx from "clsx";
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { EChart } from "../components/EChart";
 import { Card, ErrorBox, Kpi, Loading, PageHeader, RagBadge, TrajBadge } from "../components/ui";
 import { useApi } from "../lib/api";
 import { DIM_COLOR, DIM_LABEL, RAG_COLOR, TRAJ_COLOR, fmtCr, fmtMonth, fmtNum, fmtPct } from "../lib/format";
+import { KIND_LABEL, SEV_STYLE, timeAgo, useLive } from "../lib/live";
 import type { ProjectSummary } from "../lib/types";
+
+function LiveActivity() {
+  const { events, status } = useLive();
+  return (
+    <Card title={<span className="flex items-center gap-1.5"><Radio className={clsx("h-4 w-4", status === "live" ? "live-dot text-green-600" : "text-slate-400")} /> Live activity</span>}
+      actions={<Link to="/live" className="text-xs font-medium text-brand-600 hover:underline">Live feed →</Link>} bodyClass="p-0">
+      <ul className="divide-y divide-slate-100">
+        {events.length === 0 && <li className="p-4 text-sm text-slate-500">Waiting for events…</li>}
+        {events.slice(0, 6).map((e, i) => (
+          <li key={e.id ?? `o${i}`} className="px-4 py-2.5">
+            <div className="flex items-center gap-2 text-[11px]"><span className={clsx("chip border", SEV_STYLE[e.severity])}>{KIND_LABEL[e.kind]}</span><span className="text-slate-400">{timeAgo(e.ts)}</span></div>
+            {e.project_id ? <Link to={`/projects/${e.project_id}`} className="mt-0.5 line-clamp-2 block text-sm text-slate-800 hover:text-brand-700">{e.title}</Link>
+              : <div className="mt-0.5 line-clamp-2 text-sm text-slate-800">{e.title}</div>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 interface Summary {
   as_of: string;
@@ -147,12 +168,15 @@ export default function OverviewPage() {
             </table>
           </div>
         </Card>
+        <div className="space-y-4">
+        <LiveActivity />
         <Card title={<span className="flex items-center gap-1.5"><Lightbulb className="h-4 w-4 text-saffron" /> Systemic patterns</span>}
           subtitle="Computed from portfolio statistics (no LLM)">
           <ul className="space-y-3 text-sm leading-relaxed text-slate-700">
             {data.patterns.map((p, i) => <li key={i} className="border-l-2 border-brand-100 pl-3">{p}</li>)}
           </ul>
         </Card>
+        </div>
       </div>
     </>
   );

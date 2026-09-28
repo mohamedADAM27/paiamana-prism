@@ -6,7 +6,7 @@ import re
 import numpy as np
 import pandas as pd
 
-from prism.engines.remarks import CATEGORY_LABELS
+from prism.engines.remarks import CATEGORY_LABELS  # noqa: F401 -- re-exported for the pipeline
 
 
 def ministry_label(name) -> str:
@@ -19,7 +19,48 @@ def _active(bn: pd.Series) -> pd.Series:
     return ~bn.isin(["none", "unknown"])
 
 
-def bottleneck_frequency(f: pd.DataFrame, months: int = 12) -> dict:
+# Delivery-issue signals derived from the reported figures, used when a source carries no remarks
+# (e.g. Flash Report tables). One primary signal per project-month, in order of severity.
+SIGNAL_LABELS = {
+    "stalled": "Progress stalled (no movement for 3 months)",
+    "overdue": "Past its anticipated completion date",
+    "recent_slip": "Schedule revised in the last 6 months",
+    "recent_cost_revision": "Cost revised in the last 6 months",
+    "spend_ahead": "Spending well ahead of physical progress",
+    "behind_plan": "More than 25 pp behind the original plan",
+    "none": "No issue signal",
+}
+
+
+def remarks_available(panel: pd.DataFrame) -> bool:
+    return bool(_active(panel["bottleneck"]).any())
+
+
+def with_issue_signals(panel: pd.DataFrame, latest: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Replace remark-based bottleneck categories with figure-derived issue signals (+ streaks)."""
+    p = panel.copy()
+    live = (p["status"] == "Ongoing") & (p["progress"] < 99.5)
+    conds = [
+        live & p["reported"] & (p["velocity_3m"] <= 0.05) & (p["elapsed_months"] >= 4),
+        live & (p["months_left"] < 0),
+        live & (p["n_schedule_revisions"] > 0) & (p["months_since_schedule_revision"] <= 6),
+        live & (p["n_cost_revisions"] > 0) & (p["months_since_cost_revision"] <= 6),
+        live & (p["spend_progress_gap"] > 15),
+        live & (p["completion_gap"] > 25),
+    ]
+    p["bottleneck"] = np.select(conds, list(SIGNAL_LABELS)[:6], default="none")
+    active = p["bottleneck"] != "none"
+    same = p["bottleneck"].eq(p.groupby("project_id")["bottleneck"].shift(1))
+    run_id = (~same).groupby(p["project_id"]).cumsum()
+    p["bottleneck_streak"] = np.where(active, p.groupby([p["project_id"], run_id]).cumcount() + 1, 0)
+    last = p.groupby("project_id").tail(1).set_index("project_id")
+    L = latest.copy()
+    L["bottleneck"] = L["project_id"].map(last["bottleneck"]).fillna("none")
+    L["bottleneck_streak"] = L["project_id"].map(last["bottleneck_streak"]).fillna(0).astype(int)
+    return p, L
+
+
+def bottleneck_frequency(f: pd.DataFrame, months: int = 12, labels: dict = CATEGORY_LABELS) -> dict:
     cutoff = f["report_month"].max() - pd.DateOffset(months=months)
     rec = f[(f["report_month"] > cutoff) & _active(f["bottleneck"])]
     overall = (rec.groupby("bottleneck")["project_id"].nunique().sort_values(ascending=False))
@@ -29,20 +70,20 @@ def bottleneck_frequency(f: pd.DataFrame, months: int = 12) -> dict:
         by[dim] = [{"name": idx, **{k: int(v) for k, v in row.items()}} for idx, row in t.iterrows()]
     return {
         "window_months": months,
-        "overall": [{"category": k, "label": CATEGORY_LABELS.get(k, k), "projects": int(v)} for k, v in overall.items()],
+        "overall": [{"category": k, "label": labels.get(k, k), "projects": int(v)} for k, v in overall.items()],
         "by": by,
     }
 
 
-def recurring_bottlenecks(f: pd.DataFrame, latest: pd.DataFrame, min_streak: int = 4) -> list[dict]:
+def recurring_bottlenecks(f: pd.DataFrame, latest: pd.DataFrame, min_streak: int = 4, labels: dict = CATEGORY_LABELS) -> list[dict]:
     rec = latest[(latest["status"] == "Ongoing") & (latest["bottleneck_streak"] >= min_streak)]
     return [{"project_id": r.project_id, "project_name": r.project_name, "ministry": r.ministry, "sector": r.sector,
-             "state": r.state, "category": r.bottleneck, "label": CATEGORY_LABELS.get(r.bottleneck, r.bottleneck),
+             "state": r.state, "category": r.bottleneck, "label": labels.get(r.bottleneck, r.bottleneck),
              "months_unresolved": int(r.bottleneck_streak)}
             for r in rec.sort_values("bottleneck_streak", ascending=False).itertuples(index=False)]
 
 
-def bottleneck_impact(f: pd.DataFrame) -> list[dict]:
+def bottleneck_impact(f: pd.DataFrame, labels: dict = CATEGORY_LABELS) -> list[dict]:
     """Which bottlenecks most often precede overruns? Lift of 6-month event rates when a
     bottleneck category is reported vs months with no bottleneck (historical, all projects)."""
     rows = []
@@ -52,7 +93,7 @@ def bottleneck_impact(f: pd.DataFrame) -> list[dict]:
     for cat, grp in lab[_active(lab["bottleneck"])].groupby("bottleneck"):
         if len(grp) < 30:
             continue
-        rows.append({"category": cat, "label": CATEGORY_LABELS.get(cat, cat), "n_reports": int(len(grp)),
+        rows.append({"category": cat, "label": labels.get(cat, cat), "n_reports": int(len(grp)),
                      "cost_event_rate": round(float(grp["y_cost_6"].mean()), 3),
                      "schedule_event_rate": round(float(grp["y_schedule_6"].mean()), 3),
                      "stall_rate": round(float(grp["y_implementation_6"].mean()), 3),
@@ -105,12 +146,12 @@ def systemic_patterns(latest: pd.DataFrame, impact: list[dict], freq: dict) -> l
     live = latest[latest["status"] == "Ongoing"]
     if impact:
         top = impact[0]
-        out.append(f"{top['label']} is the bottleneck most associated with future overruns: projects reporting it saw "
+        out.append(f"'{top['label']}' is the issue most associated with future overruns: projects showing it saw "
                    f"{top['schedule_lift']}x the baseline 6-month slippage rate and {top['cost_lift']}x the cost-escalation rate.")
     if freq["overall"]:
         top = freq["overall"][0]
-        out.append(f"{top['label']} was reported by {top['projects']} projects in the last {freq['window_months']} months, "
-                   f"the most widespread bottleneck in the portfolio.")
+        out.append(f"'{top['label']}' affected {top['projects']} projects in the last {freq['window_months']} months, "
+                   f"the most widespread issue in the portfolio.")
     sec = live.groupby("sector")["risk_composite"].mean().sort_values(ascending=False)
     if len(sec):
         out.append(f"{sec.index[0]} carries the highest average composite risk ({sec.iloc[0]:.1f}/100) among sectors "

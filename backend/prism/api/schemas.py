@@ -16,6 +16,8 @@ class Health(BaseModel):
     llm: dict | None = None
     data_source: str | None = None
     building: bool = False
+    fingerprint: str | None = None
+    watching: dict | None = None
 
 
 class ProjectSummary(BaseModel):

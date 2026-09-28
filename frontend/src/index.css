@@ -8,22 +8,33 @@
   --color-brand-700: #1e3a8a;
   --color-brand-900: #172554;
   --color-saffron: #f59e0b;
+  --color-prism-violet: #7c3aed;
+  --color-prism-cyan: #06b6d4;
 }
+
+@keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+@keyframes slide-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.slide-in { animation: slide-in .25s ease-out; }
 
 html, body, #root { height: 100%; }
 body { @apply bg-slate-50 text-slate-800 antialiased; }
 
-.card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
-.card-title { @apply text-sm font-semibold text-slate-700; }
-.muted { @apply text-xs text-slate-500; }
-.tbl { @apply w-full text-left text-sm; }
-.tbl th { @apply sticky top-0 z-10 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500; }
-.tbl td { @apply border-t border-slate-100 px-3 py-2 align-top; }
-.tbl tbody tr:hover { @apply bg-slate-50; }
-.btn { @apply inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50; }
-.btn-ghost { @apply inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50; }
-.input { @apply rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100; }
-.chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+/* component classes live in the components layer so utilities (e.g. pl-8 on .input) can override them */
+@layer components {
+  .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+  .card-title { @apply text-sm font-semibold text-slate-700; }
+  .muted { @apply text-xs text-slate-500; }
+  .tbl { @apply w-full text-left text-sm; }
+  .tbl th { @apply sticky top-0 z-10 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .tbl td { @apply border-t border-slate-100 px-3 py-2 align-top; }
+  .tbl tbody tr:hover { @apply bg-slate-50; }
+  .btn { @apply inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50; }
+  .input { @apply rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100; }
+  .chip { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+}
+
 .leaflet-container { font: inherit; }
 
 @media print {

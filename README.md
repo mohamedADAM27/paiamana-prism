@@ -37,22 +37,44 @@ The extraction was checked against the official figures: `FlashReport_April2026.
 
 Requirements: Python ≥ 3.11 and Node ≥ 20. [Ollama](https://ollama.com) is optional.
 
+**One command.** It creates `backend/.venv`, installs everything, frees port 8000, starts the API and the dashboard, and opens the browser.
+
+```powershell
+# Windows (PowerShell, in the repo folder)
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
 ```bash
-# 1. API: loads data/real/ and trains every model (~2 min first time, cached afterwards)
-cd backend
-pip install -r requirements-dev.txt
-uvicorn prism.api.main:app --port 8000        # API docs: http://localhost:8000/docs
-
-# 2. Dashboard
-cd ../frontend
-npm install
-npm run dev                                   # http://localhost:5173
-
-# 3. Optional: local LLM for fluent assistant answers
-ollama pull qwen2.5:3b && ollama serve
+# macOS / Linux
+./start.sh
 ```
 
+The dashboard opens at http://localhost:5173 and the API docs at http://localhost:8000/docs. The first start trains every model (~2 min); after that the models are cached.
+
+<details><summary>Manual start</summary>
+
+```bash
+cd backend
+python -m venv .venv && .venv/bin/python -m pip install -r requirements.txt     # Windows: .venv\Scripts\python
+.venv/bin/python -m uvicorn prism.api.main:app --port 8000
+cd ../frontend && npm install && npm run dev
+```
+Always start uvicorn with the *same* Python that installed the packages (`python -m uvicorn`). This avoids `ModuleNotFoundError`.
+</details>
+
+**Assistant.** Open *Assistant* in the sidebar. Click an example question or type your own, e.g. "What changed in the latest report?", "Which projects need attention first?" or "What is the status of Polavaram?". Pick a project under *Scope* for detailed project answers. It works without an LLM, using answers composed from the evidence. For fluent answers, install Ollama and run `ollama pull qwen2.5:3b`.
+
 Or with Docker: `docker compose up --build` (dashboard http://localhost:8080). This runs Ollama and pulls `qwen2.5:3b` once.
+
+## Live feed
+
+PRISM watches `data/reports/` (PDFs) and `data/real/` (CSV/Excel) every 30 s (`PRISM_WATCH_INTERVAL`; 0 disables it). When you drop in a new Flash Report:
+
+1. **New file detected**: the PDF is extracted into `data/real/`.
+2. The models retrain in the background while the dashboard keeps serving the previous results.
+3. The feed publishes what the new report changed: schedule slips, cost revisions, completions and new projects. It also publishes model escalations: projects now Red, new critical warnings, and trajectories turning *Rapidly Deteriorating*.
+4. Every open dashboard refreshes by itself over Server-Sent Events (`/api/events/stream`). No reload is needed.
+
+The header shows a **● Live** indicator and a notification bell, and high-severity events pop up as toasts. The *Live feed* page lists the latest report's changes and the full activity timeline. Events are stored in SQLite, so the history survives restarts.
 
 ## Data
 
@@ -121,7 +143,7 @@ A window counts only if the project actually reported at both ends.
 | Data & statistics | Python, pandas, NumPy, SciPy, **statsmodels** (Holt / ARIMA forecasts, OLS driver model), pdfplumber |
 | Predictive ML | **XGBoost** (production), **HistGradientBoosting** (challenger), logistic regression (baseline), **IsolationForest**, quantile GBM |
 | Explainability | **SHAP**, **permutation importance**, risk-trajectory engine |
-| Backend | **FastAPI**, **Pydantic**, **Uvicorn**, SQLite (decision records) |
+| Backend | **FastAPI**, **Pydantic**, **Uvicorn**, SQLite (decision records, event history), Server-Sent Events |
 | LLM | **Ollama + Qwen 2.5 3B**, Evidence Packager, Grounding Validator |
 | Frontend | **React**, **TypeScript**, **Tailwind CSS**, **Vite**, **Apache ECharts**, **Leaflet** |
 
@@ -141,14 +163,15 @@ backend/prism/
   engines/…                 SHAP, forecasting, analogues, scenarios, portfolio, interventions, evidence, LLM
   pipeline.py · api/main.py orchestration + cache · REST API
 backend/tests/              pytest (leakage, PDF parsing vs official totals, grounding, API)
-frontend/src/pages/         Overview, Trends, Warnings, Projects, Project, Map, Benchmarking, Cost drivers,
+backend/prism/events.py     live event bus (SQLite + Server-Sent Events)
+frontend/src/pages/         Overview, Live feed, Trends, Warnings, Projects, Project, Map, Benchmarking, Cost drivers,
                             Systemic patterns, Model benchmark, Interventions, Assistant, Data trust, Data sources
 docs/                       problem statement and pipeline design
 ```
 
 ## Limitations
 
-* The PDFs carry no free-text remarks. Bottleneck analysis therefore only works with remark-bearing exports (CSV/Excel) and is empty on the Flash Report data.
+* The PDFs carry no free-text remarks. On Flash Report data, *Systemic patterns* therefore analyses issue signals derived from the reported figures (stalled, overdue, recent slip, cost revision, spend ahead of progress, behind plan). With remark-bearing CSV/Excel exports it analyses the reported bottlenecks instead.
 * History is 27 months, with some short or missing editions (e.g. Jul–Nov 2025 list only about 800 projects). The 2020–23 OCMS reports would add depth but lack physical progress.
 * Some report figures are inconsistent between editions (e.g. revised cost below original). They are shown as published. The Data Trust engine flags contradictions and anomalies.
 * Scenario analysis and intervention effects are associations, not causal estimates. The UI says so.
