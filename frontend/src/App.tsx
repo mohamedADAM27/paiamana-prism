@@ -7,6 +7,7 @@ import type { Health } from "./lib/types";
 
 const AssistantPage = lazy(() => import("./pages/Assistant"));
 const BenchmarkPage = lazy(() => import("./pages/Benchmark"));
+const DataPage = lazy(() => import("./pages/Data"));
 const IntelligencePage = lazy(() => import("./pages/Intelligence"));
 const InterventionsPage = lazy(() => import("./pages/Interventions"));
 const MapPage = lazy(() => import("./pages/MapView"));
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="assistant" element={<AssistantPage />} />
           <Route path="models" element={<BenchmarkPage />} />
           <Route path="trust" element={<TrustPage />} />
+          <Route path="data" element={<DataPage />} />
         </Route>
       </Routes>
     </Suspense>

@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import {
-  Activity, BarChart3, Bot, Database, FolderKanban, Gauge, Handshake, Map as MapIcon, Network, Siren,
+  Activity, BarChart3, Bot, Database, FolderKanban, FolderUp, Gauge, Handshake, Map as MapIcon, Network, Siren,
 } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useApi } from "../lib/api";
@@ -17,6 +17,7 @@ const NAV = [
   { to: "/assistant", label: "PRISM assistant", icon: Bot },
   { to: "/models", label: "Model benchmark", icon: BarChart3 },
   { to: "/trust", label: "Data trust", icon: Database },
+  { to: "/data", label: "Data sources", icon: FolderUp },
 ];
 
 export function Layout() {
@@ -41,6 +42,10 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        <NavLink to="/data" className={clsx("mx-3 mb-3 rounded-lg px-3 py-2 text-xs",
+          health?.data_source === "real" ? "bg-green-500/15 text-green-200" : "bg-amber-400/15 text-amber-200")}>
+          {health?.data_source === "real" ? "● Real PAIMANA data" : "● Synthetic demo data — load real data"}
+        </NavLink>
         <div className="space-y-1.5 border-t border-white/10 px-5 py-4 text-[11px] text-slate-400">
           <div className="flex items-center gap-1.5"><Activity className="h-3 w-3" /> Data as of {fmtMonth(health?.as_of)}</div>
           <div className="flex items-center gap-1.5">

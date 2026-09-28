@@ -14,6 +14,8 @@ class Health(BaseModel):
     as_of: str | None = None
     build_seconds: float | None = None
     llm: dict | None = None
+    data_source: str | None = None
+    building: bool = False
 
 
 class ProjectSummary(BaseModel):

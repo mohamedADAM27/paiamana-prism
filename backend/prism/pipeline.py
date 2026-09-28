@@ -19,10 +19,10 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from prism.config import settings
+from prism.config import DIMENSIONS, HORIZONS, settings
 from prism.engines import portfolio as pf
 from prism.engines.analogues import AnalogueIndex
-from prism.engines.canonical import build_canonical, load_raw, raw_paths
+from prism.engines.canonical import build_canonical, load_raw, resolve_source, source_files
 from prism.engines.explain import global_shap, shap_for_latest
 from prism.engines.features import build_features
 from prism.engines.risk_models import RiskSuite
@@ -60,12 +60,32 @@ class PrismState:
         return self.panel[self.panel["project_id"] == project_id]
 
 
-def data_fingerprint(raw_dir: Path | None = None) -> str:
+def data_fingerprint(raw_dir: Path) -> str:
     h = hashlib.sha1(PIPELINE_VERSION.encode())
-    for p in raw_paths(raw_dir).values():
-        if p.exists():
-            h.update(p.read_bytes())
+    for p in source_files(raw_dir):
+        h.update(p.name.encode())
+        h.update(p.read_bytes())
     return h.hexdigest()[:16]
+
+
+MIN_EVENTS = 15  # per label, so every early-warning model has something to learn from
+
+
+def check_history(feats: pd.DataFrame) -> None:
+    """Fail with a clear message when the data is too short to train early-warning models."""
+    problems = []
+    for dim in DIMENSIONS:
+        for h in HORIZONS:
+            y = feats[f"y_{dim}_{h}"].dropna()
+            if len(y) == 0 or y.sum() < MIN_EVENTS or (len(y) - y.sum()) < MIN_EVENTS:
+                problems.append(f"{dim}/{h}-month ({int(y.sum())} events in {len(y)} labelled project-months)")
+    if problems:
+        months = feats["report_month"].nunique()
+        raise ValueError(
+            f"Not enough history to train the early-warning models: the data covers {months} reporting month(s) "
+            f"for {feats['project_id'].nunique()} project(s). Each model needs at least {MIN_EVENTS} past events and "
+            f"{MIN_EVENTS} non-events whose outcome is already known (12-month warnings need 12+ months of follow-up). "
+            f"Add more monthly files (ideally 24+ months). Too thin: " + "; ".join(problems[:4]))
 
 
 def priority_index(latest: pd.DataFrame, warnings: pd.DataFrame) -> pd.Series:
@@ -81,13 +101,15 @@ def priority_index(latest: pd.DataFrame, warnings: pd.DataFrame) -> pd.Series:
     return pai.where(live, 0.0).round(1)
 
 
-def build_state(raw_dir: Path | None = None) -> PrismState:
+def build_state(raw_dir: Path | None = None, source: str = "custom") -> PrismState:
     t0 = time.time()
+    raw_dir = Path(raw_dir or resolve_source()[1])
     raw = load_raw(raw_dir)
     log.info("Data trust: cleaning %d monthly snapshots", len(raw["monthly"]))
     cleaned = clean_and_flag(build_canonical(raw))
     trust = project_trust(cleaned)
     feats = build_features(cleaned)
+    check_history(feats)
 
     log.info("Training risk models (3 dimensions x 3 horizons, benchmarked)")
     suite = RiskSuite().fit(feats)
@@ -122,26 +144,29 @@ def build_state(raw_dir: Path | None = None) -> PrismState:
         global_shap=gshap, analogues=AnalogueIndex(feats), portfolio=portfolio,
         historical_interventions=raw["interventions"], as_of=panel["report_month"].max(),
         fingerprint=data_fingerprint(raw_dir), build_seconds=round(time.time() - t0, 1),
-        meta={"n_projects": int(latest.shape[0]), "n_snapshots": int(panel.shape[0]), "version": PIPELINE_VERSION},
+        meta={"n_projects": int(latest.shape[0]), "n_snapshots": int(panel.shape[0]), "version": PIPELINE_VERSION,
+              "data_source": source, "data_dir": str(raw_dir), "files": raw["files"], "ingest_notes": raw["notes"],
+              "first_month": panel["report_month"].min().strftime("%Y-%m")},
     )
     log.info("Pipeline built in %.1fs", state.build_seconds)
     return state
 
 
-def load_or_build(force: bool = False, raw_dir: Path | None = None) -> PrismState:
-    raw_dir = Path(raw_dir or settings.raw_dir)
-    if not raw_paths(raw_dir)["monthly"].exists():
+def load_or_build(force: bool = False) -> PrismState:
+    source, raw_dir = resolve_source()
+    if source == "synthetic" and not (raw_dir / "monthly_snapshots.csv").exists():
         from prism.data.generator import generate
-        log.warning("No raw data found in %s -- generating synthetic PAIMANA/OCMS dataset", raw_dir)
+        log.warning("No data found -- generating the synthetic PAIMANA/OCMS demo dataset in %s", raw_dir)
         generate(out_dir=raw_dir)
+    log.info("Using %s data from %s", source, raw_dir)
     fp = data_fingerprint(raw_dir)
-    cache = settings.artifact_dir / f"state_{fp}.joblib"
+    cache = settings.artifact_dir / f"state_{source}_{fp}.joblib"
     if cache.exists() and not force:
         try:
             return joblib.load(cache)
         except Exception:  # corrupted / incompatible cache -> rebuild
             log.exception("Ignoring unreadable cache %s", cache)
-    state = build_state(raw_dir)
+    state = build_state(raw_dir, source)
     settings.artifact_dir.mkdir(parents=True, exist_ok=True)
     for old in settings.artifact_dir.glob("state_*.joblib"):
         old.unlink(missing_ok=True)
@@ -157,5 +182,8 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     s = load_or_build(force=args.force)
-    print(s.meta, "as of", s.as_of.date(), "built in", s.build_seconds, "s")
+    print(f"{s.meta['data_source']} data from {s.meta['data_dir']}: {s.meta['n_projects']} projects, "
+          f"{s.meta['n_snapshots']} snapshots, {s.meta['first_month']} to {s.as_of:%Y-%m}; built in {s.build_seconds}s")
+    for n in s.meta["ingest_notes"]:
+        print("  note:", n)
     print(s.latest["rag"].value_counts().to_dict())

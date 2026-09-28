@@ -23,7 +23,7 @@ from prism.api.schemas import AskRequest, Health, InterventionCreate, ProjectPag
 from prism.config import DIMENSIONS, HORIZONS, settings
 from prism.engines import interventions as ivx
 from prism.engines import scenarios
-from prism.engines.canonical import MASTER_FILE, MONTHLY_FILE, REQUIRED_MASTER, REQUIRED_MONTHLY
+from prism.engines.canonical import EXTENSIONS, load_raw, resolve_source, source_files
 from prism.engines.evidence import portfolio_evidence, project_evidence
 from prism.engines.explain import drivers
 from prism.engines.features import ALL_FEATURES
@@ -142,7 +142,8 @@ def health():
     llm = rt.assistant.client.status()
     if rt.state is None:
         return Health(status="error" if rt.error else "warming_up", detail=rt.error, llm=llm)
-    return Health(status="ready", as_of=rt.state.as_of.strftime("%Y-%m"), build_seconds=rt.state.build_seconds, llm=llm)
+    return Health(status="ready", as_of=rt.state.as_of.strftime("%Y-%m"), build_seconds=rt.state.build_seconds, llm=llm,
+                  data_source=rt.state.meta.get("data_source"), detail=rt.error, building=rt.building)
 
 
 @app.get("/api/meta", tags=["system"])
@@ -166,25 +167,52 @@ def rebuild():
     return {"status": "started"}
 
 
+@app.get("/api/data/status", tags=["system"])
+def data_status():
+    """Which data the app is running on, and what is sitting in the data/real/ drop folder."""
+    source, folder = resolve_source()
+    real = settings.real_dir
+    files = [{"name": p.name, "size_kb": round(p.stat().st_size / 1024, 1)} for p in source_files(real)] if real.is_dir() else []
+    st = rt.state
+    return clean({
+        "active_source": st.meta.get("data_source") if st else None, "configured_source": source,
+        "real_folder": str(real), "real_files": files, "building": rt.building, "last_error": rt.error,
+        "loaded": {k: st.meta.get(k) for k in ("data_dir", "files", "ingest_notes", "first_month", "n_projects")} if st else None,
+        "as_of": st.as_of if st else None,
+    })
+
+
 @app.post("/api/data/upload", tags=["system"])
-async def upload(monthly: UploadFile = File(...), master: UploadFile | None = File(None)):
-    """Replace the monthly CUF snapshot export (and optionally the project master), then retrain."""
+async def upload(files: list[UploadFile] = File(...)):
+    """Add real PAIMANA/OCMS exports (CSV/Excel) to data/real/, validate them together with what is
+    already there, then retrain in the background. Nothing is written if validation fails."""
+    real = settings.real_dir
     tmp = Path(tempfile.mkdtemp())
     try:
-        targets = [(monthly, MONTHLY_FILE, REQUIRED_MONTHLY)] + ([(master, MASTER_FILE, REQUIRED_MASTER)] if master else [])
-        for up, name, req in targets:
-            path = tmp / name
-            path.write_bytes(await up.read())
-            cols = set(pd.read_csv(path, nrows=5).columns)
-            if missing := req - cols:
-                raise HTTPException(422, detail=f"{up.filename}: missing columns {sorted(missing)}")
-        settings.raw_dir.mkdir(parents=True, exist_ok=True)
-        for _, name, _ in targets:
-            shutil.copy(tmp / name, settings.raw_dir / name)
+        if real.is_dir():
+            for p in source_files(real):
+                shutil.copy(p, tmp / p.name)
+        names = []
+        for up in files:
+            name = Path(up.filename or "upload.csv").name
+            if Path(name).suffix.lower() not in EXTENSIONS:
+                raise HTTPException(422, detail=f"{name}: only .csv, .xlsx or .xls files are accepted")
+            (tmp / name).write_bytes(await up.read())
+            names.append(name)
+        try:
+            raw = load_raw(tmp)
+        except Exception as e:  # noqa: BLE001 -- report any parsing problem back to the user
+            raise HTTPException(422, detail=f"Files not accepted: {e}") from None
+        real.mkdir(parents=True, exist_ok=True)
+        for n in names:
+            shutil.copy(tmp / n, real / n)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     rt.build_async(force=True)
-    return {"status": "accepted", "detail": "Data validated; pipeline retraining in background."}
+    return {"status": "accepted", "saved": names, "projects": int(raw["master"].shape[0]),
+            "monthly_rows": int(raw["monthly"].shape[0]),
+            "months": int(raw["monthly"]["report_month"].nunique()), "notes": raw["notes"],
+            "detail": "Saved to data/real/; retraining on real data in the background."}
 
 
 # --------------------------------------------------------------------------- portfolio

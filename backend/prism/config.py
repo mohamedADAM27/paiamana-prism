@@ -29,10 +29,19 @@ class Settings:
         default_factory=lambda: tuple(_env("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","))
     )
     random_seed: int = 42
+    # "auto": use data/real/ when it contains files, otherwise the synthetic data/raw/.
+    # "real" / "synthetic" force one source.
+    data_source: str = field(default_factory=lambda: _env("DATA_SOURCE", "auto"))
 
     @property
     def raw_dir(self) -> Path:
+        """Bundled synthetic dataset."""
         return self.data_dir / "raw"
+
+    @property
+    def real_dir(self) -> Path:
+        """Folder where real PAIMANA/OCMS exports are dropped."""
+        return self.data_dir / "real"
 
     @property
     def artifact_dir(self) -> Path:

@@ -7,6 +7,8 @@ export interface Health {
   as_of?: string | null;
   build_seconds?: number | null;
   llm?: LlmStatus | null;
+  data_source?: "real" | "synthetic" | null;
+  building?: boolean;
 }
 
 export interface LlmStatus {
