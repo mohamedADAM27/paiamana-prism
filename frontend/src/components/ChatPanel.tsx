@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { Bot, CheckCircle2, Send, ShieldAlert, User } from "lucide-react";
+import { Bot, CheckCircle2, Send, ShieldAlert, Sparkles, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../lib/api";
-import type { AskResponse } from "../lib/types";
+import { api, useApi } from "../lib/api";
+import type { AskResponse, LlmStatus } from "../lib/types";
 
 type Turn = { role: "user" | "assistant"; content: string; res?: AskResponse };
 
@@ -26,6 +26,7 @@ export function ChatPanel({ projectId, suggestions, height = 460 }: { projectId?
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const llmOn = useApi<LlmStatus>("/llm/status").data?.available ?? false;
   useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [turns]);
 
   const ask = async (question: string) => {
@@ -72,7 +73,9 @@ export function ChatPanel({ projectId, suggestions, height = 460 }: { projectId?
                       : <span className="chip bg-red-100 text-red-700"><ShieldAlert className="mr-1 h-3 w-3" />Grounding failed</span>}
                     {t.res.scope === "project" && t.res.project_id && !projectId &&
                       <Link to={`/projects/${t.res.project_id}`} className="chip bg-brand-100 text-brand-700">about {t.res.project_id}</Link>}
-                    <span>engine: {t.res.engine}</span>
+                    {t.res.engine.startsWith("ollama")
+                      ? <span className="chip bg-violet-100 text-violet-700"><Sparkles className="mr-1 h-3 w-3" />Written by {t.res.engine.slice(7)} (Ollama)</span>
+                      : <span className="chip bg-slate-100 text-slate-600" title={t.res.engine}>Composed from evidence{t.res.engine.includes("rejected") ? " (LLM answer failed validation)" : t.res.llm?.available ? "" : " · LLM off"}</span>}
                     <span>{t.res.latency_ms} ms</span>
                   </div>
                   {t.res.evidence_used.length > 0 && (
@@ -89,7 +92,8 @@ export function ChatPanel({ projectId, suggestions, height = 460 }: { projectId?
             {t.role === "user" && <User className="mt-1 h-5 w-5 shrink-0 text-slate-400" />}
           </div>
         ))}
-        {busy && <div className="muted flex items-center gap-2"><Bot className="h-4 w-4 animate-pulse" /> Assembling evidence…</div>}
+        {busy && <div className="muted flex items-center gap-2"><Bot className="h-4 w-4 animate-pulse" />
+          {llmOn ? "Writing the answer with the local LLM… (the first answer can take a minute on a CPU)" : "Assembling evidence…"}</div>}
         {err && <div className="text-sm text-red-600">{err}</div>}
         <div ref={end} />
       </div>

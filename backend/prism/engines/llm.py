@@ -92,21 +92,52 @@ class OllamaClient:
         self.model = model or settings.ollama_model
         self._status: tuple[float, dict] | None = None
 
-    def status(self) -> dict:
+    def status(self, refresh: bool = False) -> dict:
+        """Where the local LLM stands, with the next setup step in plain English."""
         if not settings.llm_enabled:
-            return {"available": False, "model": self.model, "reason": "disabled by configuration"}
-        if self._status and time.time() - self._status[0] < 30:
+            return {"available": False, "model": self.model, "host": self.host, "step": "disabled",
+                    "installed_models": [], "reason": "disabled by configuration",
+                    "hint": "The LLM is switched off (PRISM_LLM_ENABLED=0). Remove that setting to use Ollama."}
+        if not refresh and self._status and time.time() - self._status[0] < 30:
             return self._status[1]
         try:
             r = httpx.get(f"{self.host}/api/tags", timeout=2.0)
+            r.raise_for_status()
             models = [m["name"] for m in r.json().get("models", [])]
             ok = self.model in models or f"{self.model}:latest" in models
-            st = {"available": ok, "model": self.model, "host": self.host,
-                  "reason": None if ok else f"model {self.model} not pulled (run: ollama pull {self.model})"}
+            st = {"available": ok, "model": self.model, "host": self.host, "installed_models": models,
+                  "step": "ready" if ok else "model_missing",
+                  "reason": None if ok else f"model {self.model} not pulled (run: ollama pull {self.model})",
+                  "hint": f"Ollama is running and {self.model} is loaded: answers are written by the LLM and checked by the grounding validator."
+                  if ok else f"Ollama is running but the {self.model} model is not downloaded yet. Click Download model or run: ollama pull {self.model}"}
         except Exception as e:  # noqa: BLE001
-            st = {"available": False, "model": self.model, "host": self.host, "reason": f"Ollama not reachable: {type(e).__name__}"}
+            st = {"available": False, "model": self.model, "host": self.host, "installed_models": [],
+                  "step": "not_running", "reason": f"Ollama not reachable at {self.host}: {type(e).__name__}",
+                  "hint": f"Ollama is not running at {self.host}. Install it from ollama.com/download and start it "
+                          "(on Windows it runs from the system tray; otherwise run: ollama serve)."}
         self._status = (time.time(), st)
         return st
+
+    def pull(self, on_progress=None) -> None:
+        """Download the model through Ollama, reporting (status, percent) as it goes."""
+        with httpx.stream("POST", f"{self.host}/api/pull", json={"model": self.model, "name": self.model, "stream": True},
+                          timeout=httpx.Timeout(30.0, read=None)) as r:
+            r.raise_for_status()
+            for line in r.iter_lines():
+                if not line:
+                    continue
+                msg = json.loads(line)
+                if msg.get("error"):
+                    raise RuntimeError(msg["error"])
+                pct = round(100 * msg["completed"] / msg["total"]) if msg.get("total") and msg.get("completed") else None
+                if on_progress:
+                    on_progress(msg.get("status", ""), pct)
+        self._status = None
+
+    def warm(self) -> None:
+        """Load the model into memory so the first real question is not the slow one."""
+        httpx.post(f"{self.host}/api/generate", json={"model": self.model, "prompt": "ok", "stream": False,
+                                                      "options": {"num_predict": 1}}, timeout=settings.ollama_timeout_s)
 
     def chat(self, messages: list[dict]) -> str:
         r = httpx.post(f"{self.host}/api/chat", timeout=settings.ollama_timeout_s, json={

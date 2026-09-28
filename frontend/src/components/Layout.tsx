@@ -4,7 +4,7 @@ import {
   Bell as BellIcon, Map as MapIcon, Menu, Network, Radio, Scale, Search, Siren, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { qs, useApi } from "../lib/api";
 import { fmtMonth } from "../lib/format";
 import type { Health, ProjectSummary } from "../lib/types";
@@ -197,10 +197,10 @@ export function Layout() {
           ))}
         </nav>
         <div className="space-y-1.5 border-t border-white/10 px-5 py-4 text-[11px] text-slate-400">
-          <div className="flex items-center gap-1.5">
+          <Link to="/assistant#llm" className="flex items-center gap-1.5 hover:text-white" title="Set up the local LLM (Ollama)">
             <span className={clsx("h-2 w-2 rounded-full", health?.llm?.available ? "bg-green-400" : "bg-slate-500")} />
-            {health?.llm?.available ? `Local LLM: ${health.llm.model}` : "LLM offline · grounded templates"}
-          </div>
+            {health?.llm?.available ? `LLM ready: ${health.llm.model}` : "LLM off · click to set up Ollama"}
+          </Link>
           <div>MoSPI · IPMD · SIH 26103</div>
         </div>
       </aside>

@@ -1,6 +1,7 @@
-import { Cpu, Search, ShieldCheck, WifiOff, X } from "lucide-react";
+import { Search, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { ChatPanel } from "../components/ChatPanel";
+import { LlmSetup } from "../components/LlmSetup";
 import { Card, PageHeader, RagBadge } from "../components/ui";
 import { qs, useApi } from "../lib/api";
 import type { Meta, ProjectSummary } from "../lib/types";
@@ -66,6 +67,7 @@ export default function AssistantPage() {
           </Card>
         </div>
         <div className="space-y-4">
+          <LlmSetup />
           <Card title="How to use it">
             <ol className="list-decimal space-y-2 pl-4 text-sm text-slate-700">
               <li>Click one of the example questions, or type your own and press <b>Ask</b>.</li>
@@ -75,28 +77,13 @@ export default function AssistantPage() {
             </ol>
             <div className="mt-3 text-xs text-slate-500">Good questions: what changed, why a project is at risk, what to do, when it will finish, which ministries/sectors are worst, which issues recur.</div>
           </Card>
-          <Card title="Runtime status">
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center gap-2">
-                {llm?.available ? <Cpu className="h-4 w-4 text-green-600" /> : <WifiOff className="h-4 w-4 text-slate-400" />}
-                {llm?.available ? `Ollama online — ${llm.model}` : "Local LLM offline — using evidence-composed answers"}
-              </div>
-              {!llm?.available && (
-                <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-                  <p>The assistant already works without it: answers are composed directly from the evidence. For fluent, conversational answers install <a className="text-brand-700 underline" href="https://ollama.com/download" target="_blank" rel="noreferrer">Ollama</a>, then run:</p>
-                  <pre className="mt-2 rounded bg-slate-900 px-2 py-1.5 text-[11px] text-slate-100">ollama pull {llm?.model ?? "qwen2.5:3b"}</pre>
-                  <p className="mt-1">Keep Ollama running; PRISM detects it automatically within a minute.</p>
-                </div>
-              )}
-              <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-brand-700" /> Project data never leaves this deployment.</div>
-            </div>
-          </Card>
           <Card title="How answers are produced">
             <ol className="list-decimal space-y-2 pl-4 text-sm text-slate-700">
               <li><b>Evidence Packager</b> collects citable facts (E1…En): risk scores, drivers, report changes, forecasts, similar projects.</li>
               <li><b>Local LLM</b> ({llm?.model ?? "Qwen 2.5 3B"} via Ollama) writes the answer using only that evidence.</li>
               <li><b>Grounding Validator</b> checks every number and citation. If a check fails, the LLM gets one retry before PRISM falls back to an answer composed from the evidence.</li>
             </ol>
+            <div className="mt-3 flex items-center gap-2 text-sm text-slate-700"><ShieldCheck className="h-4 w-4 text-brand-700" /> Everything runs locally; project data never leaves this machine.</div>
           </Card>
         </div>
       </div>

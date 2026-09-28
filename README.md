@@ -61,7 +61,20 @@ cd ../frontend && npm install && npm run dev
 Always start uvicorn with the *same* Python that installed the packages (`python -m uvicorn`). This avoids `ModuleNotFoundError`.
 </details>
 
-**Assistant.** Open *Assistant* in the sidebar. Click an example question or type your own, e.g. "What changed in the latest report?", "Which projects need attention first?" or "What is the status of Polavaram?". Pick a project under *Scope* for detailed project answers. It works without an LLM, using answers composed from the evidence. For fluent answers, install Ollama and run `ollama pull qwen2.5:3b`.
+**Assistant.** Open *Assistant* in the sidebar. Click an example question or type your own, e.g. "What changed in the latest report?", "Which projects need attention first?" or "What is the status of Polavaram?". Pick a project under *Scope* for detailed project answers.
+
+### Using Ollama (optional local LLM)
+
+Without an LLM, the assistant composes answers straight from the evidence. With Ollama, **Qwen 2.5 3B** writes fluent answers. They are still checked number by number by the grounding validator.
+
+1. Install Ollama from https://ollama.com/download. On Windows it then runs from the system tray.
+2. Download the model once (~2 GB): `ollama pull qwen2.5:3b`. `start.ps1` / `start.sh` do this automatically when Ollama is installed.
+3. Open *Assistant*. The **Local LLM (Ollama)** card shows a checklist; click **Check again**, then **Test LLM**. If Ollama is running without the model, **Download model** fetches it from the dashboard. Answers written by the LLM carry a purple "Written by qwen2.5:3b" badge.
+
+**Troubleshooting**
+* The card shows the address PRISM uses (default `http://127.0.0.1:11434`). To point PRISM elsewhere, set `PRISM_OLLAMA_HOST` (forms like `0.0.0.0` or `host:port` are accepted).
+* On a CPU-only laptop the first answer loads the model and can take about a minute. The timeout is 180 s (`PRISM_OLLAMA_TIMEOUT`).
+* Use `PRISM_OLLAMA_MODEL` to try another model (e.g. `qwen2.5:7b`).
 
 Or with Docker: `docker compose up --build` (dashboard http://localhost:8080). This runs Ollama and pulls `qwen2.5:3b` once.
 

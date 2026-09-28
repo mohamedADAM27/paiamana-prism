@@ -17,13 +17,25 @@ def _env(name: str, default: str) -> str:
     return os.environ.get(f"PRISM_{name}", default)
 
 
+def normalise_host(host: str) -> str:
+    """Accept the forms Ollama users type ("0.0.0.0", "localhost:11434", "http://host") and return a URL."""
+    h = (host or "").strip().rstrip("/") or "http://127.0.0.1:11434"
+    if "://" not in h:
+        h = "http://" + h
+    scheme, rest = h.split("://", 1)
+    name, _, port = rest.partition(":")
+    if name in ("0.0.0.0", "", "*"):
+        name = "127.0.0.1"
+    return f"{scheme}://{name}:{port or '11434'}"
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(_env("DATA_DIR", str(REPO_ROOT / "data"))))
     # Ollama (local, air-gapped LLM). Qwen 2.5 3B keeps the footprint laptop-sized.
-    ollama_host: str = field(default_factory=lambda: _env("OLLAMA_HOST", "http://localhost:11434"))
+    ollama_host: str = field(default_factory=lambda: normalise_host(_env("OLLAMA_HOST", "http://127.0.0.1:11434")))
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL", "qwen2.5:3b"))
-    ollama_timeout_s: float = field(default_factory=lambda: float(_env("OLLAMA_TIMEOUT", "60")))
+    ollama_timeout_s: float = field(default_factory=lambda: float(_env("OLLAMA_TIMEOUT", "180")))
     llm_enabled: bool = field(default_factory=lambda: _env("LLM_ENABLED", "1") == "1")
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: tuple(_env("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","))

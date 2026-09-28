@@ -699,6 +699,69 @@ def _project_from_question(st: PrismState, question: str) -> str | None:
     return str(cands["project_id"].iloc[0])
 
 
+# --------------------------------------------------------------------------- local LLM (Ollama)
+_llm_job: dict = {"state": "idle", "status": None, "percent": None, "error": None}
+
+
+def _llm_status(refresh: bool = False) -> dict:
+    return {**rt.assistant.client.status(refresh=refresh), "job": dict(_llm_job)}
+
+
+@app.get("/api/llm/status", tags=["assistant"])
+def llm_status(refresh: bool = False):
+    """Is Ollama running, is the model downloaded, and what to do next."""
+    return _llm_status(refresh)
+
+
+@app.post("/api/llm/pull", tags=["assistant"])
+def llm_pull():
+    """Download the configured model through Ollama in the background (progress goes to the live feed)."""
+    client = rt.assistant.client
+    if _llm_job["state"] == "pulling":
+        return _llm_status()
+    if client.status(refresh=True)["step"] == "not_running":
+        raise HTTPException(409, f"Ollama is not running at {client.host}. Install/start Ollama first.")
+
+    def run():
+        last = {"t": 0.0, "pct": -10}
+        _llm_job.update(state="pulling", status="starting", percent=None, error=None)
+        rt.events.publish("system", f"Downloading LLM model {client.model}", severity="notice")
+
+        def progress(status, pct):
+            _llm_job.update(status=status, percent=pct)
+            if pct is not None and pct - last["pct"] >= 25 and time.time() - last["t"] > 2:
+                last.update(t=time.time(), pct=pct)
+                rt.events.publish("system", f"Downloading {client.model}: {pct}%", persist=False)
+
+        try:
+            client.pull(progress)
+            _llm_job.update(state="warming", status="loading model")
+            try:
+                client.warm()
+            except Exception as e:  # noqa: BLE001 -- the model is there; warming is best effort
+                log.warning("LLM warm-up failed: %s", e)
+            _llm_job.update(state="done", status="ready", percent=100)
+            rt.events.publish("system", f"LLM ready: {client.model}", severity="notice",
+                              detail="The assistant now writes answers with the local LLM (still grounding-checked).")
+        except Exception as e:  # noqa: BLE001
+            _llm_job.update(state="failed", error=str(e))
+            rt.events.publish("system", f"LLM download failed: {client.model}", severity="high", detail=str(e))
+        rt.events.publish("system", "state_updated", persist=False)
+
+    threading.Thread(target=run, daemon=True, name="prism-llm-pull").start()
+    return _llm_status()
+
+
+@app.post("/api/llm/test", tags=["assistant"])
+def llm_test():
+    """Ask one fixed portfolio question and report which engine answered."""
+    st = rt.require()
+    rt.assistant.client.status(refresh=True)
+    res = rt.assistant.answer("Give me a portfolio summary", portfolio_evidence(st))
+    return clean({"engine": res["engine"], "latency_ms": res["latency_ms"], "answer": res["answer"],
+                  "grounded": res["grounding"]["grounded"], "llm": res["llm"]})
+
+
 @app.post("/api/assistant/ask", tags=["assistant"])
 def ask(body: AskRequest):
     st = rt.require()

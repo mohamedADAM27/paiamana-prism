@@ -35,7 +35,24 @@ if (-not (Test-Path (Join-Path $frontend "node_modules"))) {
 Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host "Stopping old process on port 8000 (PID $($_.OwningProcess))"; Stop-Process -Id $_.OwningProcess -Force }
 
-# 4. Start API and dashboard in their own windows
+# 4. Optional local LLM (Ollama + Qwen 2.5 3B) for fluent assistant answers
+$model = if ($env:PRISM_OLLAMA_MODEL) { $env:PRISM_OLLAMA_MODEL } else { "qwen2.5:3b" }
+if (Get-Command ollama -ErrorAction SilentlyContinue) {
+    if (-not (Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue)) {
+        Write-Host "Starting Ollama ..."
+        Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden
+        Start-Sleep -Seconds 3
+    }
+    if (-not ((ollama list) -match [regex]::Escape($model))) {
+        Write-Host "Downloading LLM model $model (~2 GB, one time) ..."
+        ollama pull $model
+    }
+    Write-Host "Local LLM: $model (Ollama)" -ForegroundColor Green
+} else {
+    Write-Host "Optional: install Ollama from https://ollama.com/download for LLM-written assistant answers." -ForegroundColor Yellow
+}
+
+# 5. Start API and dashboard in their own windows
 Start-Process powershell -WorkingDirectory $backend -ArgumentList "-NoExit", "-Command",
     "`$host.UI.RawUI.WindowTitle='PRISM API'; & '$venvPy' -m uvicorn prism.api.main:app --port 8000"
 Start-Process powershell -WorkingDirectory $frontend -ArgumentList "-NoExit", "-Command",

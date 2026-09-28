@@ -16,6 +16,10 @@ export interface LlmStatus {
   model: string;
   host?: string;
   reason?: string | null;
+  step?: "ready" | "model_missing" | "not_running" | "disabled";
+  hint?: string;
+  installed_models?: string[];
+  job?: { state: "idle" | "pulling" | "warming" | "done" | "failed"; status: string | null; percent: number | null; error: string | null };
 }
 
 export interface Meta {
