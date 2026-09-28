@@ -675,7 +675,13 @@ def delete_intervention(iid: int):
 # --------------------------------------------------------------------------- assistant
 _STOP = {"project", "projects", "what", "which", "when", "where", "about", "status", "risk", "with", "from", "this",
          "that", "their", "there", "will", "complete", "completion", "delay", "delayed", "cost", "should", "construction",
-         "development", "phase", "line", "road", "section", "national", "highway", "railway", "tell", "explain", "show"}
+         "development", "phase", "line", "road", "section", "national", "highway", "railway", "tell", "explain", "show",
+         # words of portfolio-level questions that also occur in a few project names
+         "report", "reports", "latest", "changed", "change", "changes", "month", "monthly", "summary", "portfolio",
+         "overall", "total", "attention", "first", "priority", "warning", "warnings", "issues", "issue", "recurring",
+         "sector", "sectors", "ministry", "ministries", "state", "states", "agency", "agencies", "riskiest", "worst",
+         "overrun", "overruns", "slippage", "slipped", "revised", "revision", "revisions", "progress", "stalled",
+         "compare", "common", "trend", "trends", "happened", "recent", "recently", "update", "updates", "how", "many"}
 
 
 def _project_from_question(st: PrismState, question: str) -> str | None:

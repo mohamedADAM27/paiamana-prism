@@ -44,3 +44,11 @@ def test_assistant_and_interventions(client):
     listed = client.get(f"/api/interventions?project_id={pid}").json()["items"]
     assert any(i["id"] == iid and i["outcome"].startswith("Pending") for i in listed)
     assert client.delete(f"/api/interventions/{iid}").status_code == 200
+
+
+def test_portfolio_questions_are_not_scoped_to_a_project(state):
+    from prism.api.main import _project_from_question
+
+    for q in ("What changed in the latest report?", "Which projects need attention first?",
+              "Give me a portfolio summary", "Which sector is riskiest?", "What issues keep recurring?"):
+        assert _project_from_question(state, q) is None, q
