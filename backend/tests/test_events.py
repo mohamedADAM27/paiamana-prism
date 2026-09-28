@@ -16,6 +16,7 @@ def test_event_bus_roundtrip_and_fanout(tmp_path):
     hist = bus.history(limit=4)
     assert [e["title"] for e in hist] == ["e4", "e3", "e2", "e1"]  # newest first, beyond the cache
     assert hist[0]["data"] == {"i": 4}
+    assert bus.history(0) == []  # replay=0 must not replay everything
     assert [e["title"] for e in EventBus(tmp_path / "ev.db").history(2)] == ["e4", "e3"]  # survives restart
 
     async def listen():

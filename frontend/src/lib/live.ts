@@ -45,12 +45,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const initial = useRef(true);
 
   useEffect(() => {
-    const es = new EventSource("/api/events/stream");
+    let stopped = false;
     const replayDone = window.setTimeout(() => { initial.current = false; }, 1500);
-    es.onopen = () => setStatus("live");
-    es.onerror = () => setStatus("reconnecting");
-    es.addEventListener("feed", (msg) => {
-      const e = JSON.parse((msg as MessageEvent).data) as FeedEvent;
+
+    const handle = (e: FeedEvent) => {
       if (e.kind === "system" && e.title === "state_updated") {
         setLastUpdate(new Date());
         qc.invalidateQueries();
@@ -68,8 +66,65 @@ export function LiveProvider({ children }: { children: ReactNode }) {
           window.setTimeout(() => setToasts((t) => t.filter((x) => x !== e)), 8000);
         }
       }
-    });
-    return () => { window.clearTimeout(replayDone); es.close(); };
+    };
+
+    // every tab loads the recent history with an ordinary request
+    fetch("/api/events?limit=20").then((r) => (r.ok ? r.json() : [])).then((items: FeedEvent[]) => {
+      if (!stopped) [...items].reverse().forEach(handle);
+    }).catch(() => {});
+
+    // Browsers allow ~6 connections per host. One live stream per tab would exhaust them with a few
+    // PRISM tabs open (pages then hang on the start screen), so only one tab -- the lock holder --
+    // opens the stream and relays events to the other tabs over a BroadcastChannel.
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("prism-live") : null;
+    let es: EventSource | null = null;
+    let leaderStatus: LiveState["status"] = "connecting";
+    let release: (() => void) | null = null;
+    const ctrl = new AbortController();
+
+    const setLeaderStatus = (st: LiveState["status"]) => {
+      leaderStatus = st;
+      setStatus(st);
+      bc?.postMessage({ type: "status", status: st });
+    };
+    const startStream = () => {
+      es = new EventSource("/api/events/stream?replay=0");
+      es.onopen = () => setLeaderStatus("live");
+      es.onerror = () => setLeaderStatus("reconnecting");
+      es.addEventListener("feed", (msg) => {
+        const e = JSON.parse((msg as MessageEvent).data) as FeedEvent;
+        handle(e);
+        bc?.postMessage({ type: "feed", e });
+      });
+    };
+
+    if (bc) {
+      bc.onmessage = (m) => {
+        const d = m.data;
+        if (d.type === "feed") handle(d.e);
+        else if (d.type === "status" && !es) setStatus(d.status);
+        else if (d.type === "hello" && es) bc.postMessage({ type: "status", status: leaderStatus });
+      };
+    }
+    if (bc && navigator.locks?.request) {
+      navigator.locks.request("prism-live", { signal: ctrl.signal }, () => {
+        if (stopped) return;
+        startStream();
+        return new Promise<void>((res) => { release = res; });
+      }).catch(() => {});
+      bc.postMessage({ type: "hello" });
+    } else {
+      startStream();
+    }
+
+    return () => {
+      stopped = true;
+      window.clearTimeout(replayDone);
+      ctrl.abort();
+      es?.close();
+      release?.();
+      bc?.close();
+    };
   }, [qc]);
 
   const value: LiveState = {

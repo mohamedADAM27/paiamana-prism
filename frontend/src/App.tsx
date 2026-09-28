@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Logo } from "./components/Logo";
@@ -26,6 +26,12 @@ const WarningsPage = lazy(() => import("./pages/Warnings"));
 export default function App() {
   const health = useApi<Health>("/health", { refetchInterval: 4000 });
   const status = health.data?.status;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (health.data) return setSlow(false);
+    const t = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(t);
+  }, [health.data]);
   if (status !== "ready") {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-brand-900 p-6 text-center text-slate-200">
@@ -37,6 +43,16 @@ export default function App() {
           </p>
         ) : status === "error" ? (
           <p className="max-w-md text-sm text-red-300">Pipeline failed: {health.data?.detail}</p>
+        ) : slow && !health.data ? (
+          <div className="max-w-lg space-y-3 text-sm">
+            <p className="flex items-center justify-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> The browser is still waiting for the PRISM API ({window.location.origin}/api/health)…</p>
+            <ul className="list-disc space-y-1 pl-5 text-left text-slate-300">
+              <li>Close other PRISM tabs: browsers allow only a few connections to one site.</li>
+              <li>Check the <b>PRISM API</b> window is running and shows no error.</li>
+              <li>Hard-reload this page with <b>Ctrl+Shift+R</b>.</li>
+            </ul>
+            <button className="btn" onClick={() => window.location.reload()}>Reload</button>
+          </div>
         ) : (
           <p className="flex items-center gap-2 text-sm">
             <Loader2 className="h-4 w-4 animate-spin" />

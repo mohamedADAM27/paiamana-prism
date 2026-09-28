@@ -31,6 +31,9 @@ if (-not (Test-Path (Join-Path $frontend "node_modules"))) {
     Push-Location $frontend; npm install; Pop-Location
 }
 
+# Is a dashboard already running (and probably open in a browser tab)?
+$webUp = [bool](Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue)
+
 # 3. Free port 8000 if an old server is still running
 Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host "Stopping old process on port 8000 (PID $($_.OwningProcess))"; Stop-Process -Id $_.OwningProcess -Force }
@@ -55,10 +58,17 @@ if (Get-Command ollama -ErrorAction SilentlyContinue) {
 # 5. Start API and dashboard in their own windows
 Start-Process powershell -WorkingDirectory $backend -ArgumentList "-NoExit", "-Command",
     "`$host.UI.RawUI.WindowTitle='PRISM API'; & '$venvPy' -m uvicorn prism.api.main:app --port 8000"
-Start-Process powershell -WorkingDirectory $frontend -ArgumentList "-NoExit", "-Command",
-    "`$host.UI.RawUI.WindowTitle='PRISM dashboard'; npm run dev"
+if (-not $webUp) {
+    Start-Process powershell -WorkingDirectory $frontend -ArgumentList "-NoExit", "-Command",
+        "`$host.UI.RawUI.WindowTitle='PRISM dashboard'; npm run dev"
+}
 
 Write-Host "API:        http://localhost:8000/docs"
 Write-Host "Dashboard:  http://localhost:5173  (opening in a few seconds; first start trains the models ~2 min)"
-Start-Sleep -Seconds 6
-Start-Process "http://localhost:5173"
+Write-Host "Tip: keep ONE PRISM tab open; if a page stays on the dark start screen, close the other PRISM tabs." -ForegroundColor Yellow
+if (-not $webUp) {
+    Start-Sleep -Seconds 6
+    Start-Process "http://localhost:5173"
+} else {
+    Write-Host "Dashboard already running - reusing your open tab (refresh it)."
+}

@@ -98,6 +98,8 @@ class EventBus:
 
     # ------------------------------------------------------------------ read
     def history(self, limit: int = 100, kind: str | None = None) -> list[dict]:
+        if limit <= 0:
+            return []
         with self._lock:
             items = [e for e in self._cache if kind is None or e["kind"] == kind]
         if len(items) < limit and len(self._cache) == self._cache.maxlen:  # older than the cache
