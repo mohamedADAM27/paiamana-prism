@@ -60,7 +60,7 @@ DIMENSIONS: tuple[str, ...] = ("cost", "schedule", "implementation")
 # Event definitions used to build early-warning labels (see engines/features.py).
 COST_EVENT_PP = 5.0          # cost growth rises by >= 5 percentage points of original cost
 SCHEDULE_EVENT_MONTHS = 3    # revised completion slips by >= 3 more months
-STALL_RATIO = 0.5            # realised progress < 50% of the planned average pace
+STALL_RATIO = 0.25           # near-standstill: realised progress < 25% of the planned average pace
 
 # Composite risk (0-100) bands used together with active warnings for Red/Amber/Green.
 RAG_RED = 45.0

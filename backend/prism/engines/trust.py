@@ -41,7 +41,8 @@ def clean_and_flag(df: pd.DataFrame) -> pd.DataFrame:
 
     d["flag_missing_progress"] = prog.isna()
     d["flag_missing_expenditure"] = exp.isna()
-    d["flag_missing_remarks"] = d["remarks"].isna()
+    # sources without any remarks field (e.g. Flash Report tables) are not penalised for it
+    d["flag_missing_remarks"] = d["remarks"].isna() if d["remarks"].notna().any() else False
     d["flag_exp_exceeds_cost"] = exp > d["revised_cost_cr"] * 1.02
 
     prev = g["physical_progress_pct"].shift(1)

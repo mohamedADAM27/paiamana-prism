@@ -61,8 +61,13 @@ def early_warnings(latest: pd.DataFrame, thresholds: dict) -> pd.DataFrame:
             for h in HORIZONS:
                 prob, thr = rd[f"p_{dim}_{h}"], thresholds[(dim, h)]
                 if prob >= thr:
+                    sev = SEVERITY[h]
+                    # physical progress is reported in lumps, so a short-horizon stall signal is only
+                    # Critical when the 6-month model agrees (a sustained stall, not one flat quarter)
+                    if dim == "implementation" and h == 3 and rd["p_implementation_6"] < thresholds[(dim, 6)]:
+                        sev = "High"
                     rows.append(dict(project_id=r.project_id, dimension=dim, warning=DIM_LABEL[dim], horizon_months=h,
-                                     severity=SEVERITY[h], probability=round(float(prob), 4), threshold=round(float(thr), 4),
+                                     severity=sev, probability=round(float(prob), 4), threshold=round(float(thr), 4),
                                      trajectory=r.trajectory, risk_velocity=round(float(r.risk_velocity), 2), source="model"))
                     break
         # anomaly: milestone velocity collapses versus the project's own recent pace
@@ -74,16 +79,29 @@ def early_warnings(latest: pd.DataFrame, thresholds: dict) -> pd.DataFrame:
                                        "threshold", "trajectory", "risk_velocity", "source"])
 
 
-def rag_status(latest: pd.DataFrame, warnings: pd.DataFrame) -> pd.Series:
-    """Red: 3-month warnings in two or more dimensions, a 3-month warning on a deteriorating
-    project, or composite risk >= RAG_RED. Amber: a 3/6-month or anomaly warning, or composite
-    >= RAG_AMBER (12-month warnings alone keep a project on the watch list, not Amber).
-    Completed projects are reported as Completed."""
-    w = warnings[warnings["source"] == "model"]
-    n3 = latest["project_id"].map(w[w["horizon_months"] == 3].groupby("project_id").size()).fillna(0)
+def rag_bands(panel: pd.DataFrame) -> dict[str, float]:
+    """Composite-risk bands calibrated on history: Red = top 15%, Amber = top 40% of all past
+    ongoing project-months (never below the fixed floors). Because the reference is history,
+    a portfolio that deteriorates shows more Reds rather than a constant share."""
+    hist = panel.loc[panel["status"] == "Ongoing", "risk_composite"].dropna()
+    if len(hist) < 100:
+        return {"red": RAG_RED, "amber": RAG_AMBER, "method": "fixed"}
+    return {"red": round(max(float(hist.quantile(0.85)), RAG_AMBER + 5), 2),
+            "amber": round(max(float(hist.quantile(0.60)), RAG_AMBER / 2), 2), "method": "historical quantiles (85th / 60th)"}
+
+
+def rag_status(latest: pd.DataFrame, warnings: pd.DataFrame, bands: dict | None = None) -> pd.Series:
+    """Red: Critical (3-month) warnings in two or more dimensions, a Critical warning on a deteriorating
+    project, or composite risk in the red band. Amber: a Critical or velocity-anomaly warning, or
+    composite risk in the amber band (6/12-month warnings alone keep a project on the watch list).
+    Closed projects keep their status (Completed / Dropped)."""
+    bands = bands or {"red": RAG_RED, "amber": RAG_AMBER}
+    w = warnings[(warnings["source"] == "model") & (warnings["severity"] == "Critical")]
+    n3 = latest["project_id"].map(w.groupby("project_id").size()).fillna(0)
     deteriorating = latest["trajectory"].isin(["Deteriorating", "Rapidly Deteriorating"])
-    red = (n3 >= 2) | ((n3 >= 1) & deteriorating) | (latest["risk_composite"] >= RAG_RED)
-    near = warnings[(warnings["horizon_months"] <= 6) | (warnings["source"] == "anomaly")]
-    amber = latest["project_id"].isin(near["project_id"]) | (latest["risk_composite"] >= RAG_AMBER)
-    out = np.select([latest["status"] != "Ongoing", red, amber], ["Completed", "Red", "Amber"], default="Green")
+    red = (n3 >= 2) | ((n3 >= 1) & deteriorating) | (latest["risk_composite"] >= bands["red"])
+    anomaly = latest["project_id"].isin(warnings.loc[warnings["source"] == "anomaly", "project_id"])
+    amber = (n3 >= 1) | anomaly | (latest["risk_composite"] >= bands["amber"])
+    closed = latest["status"] != "Ongoing"
+    out = np.select([closed, red, amber], [latest["status"], "Red", "Amber"], default="Green")
     return pd.Series(out, index=latest.index)

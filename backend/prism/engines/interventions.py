@@ -102,7 +102,11 @@ def control_baseline(panel: pd.DataFrame, iv: pd.DataFrame) -> dict:
     near = pd.Series([(a, b) in touched for a, b in zip(p["project_id"], months)], index=p.index)
     near = near.groupby(p["project_id"]).transform(lambda s: s.rolling(13, center=True, min_periods=1).max()).astype(bool)
     ctl = p[(p["bottleneck_streak"] >= 3) & ~near & p["risk_6"].notna() & (p["progress"] < 95)]
-    return {"n": int(len(ctl)),
+    basis = "projects with a bottleneck unresolved for 3+ months and no recorded action"
+    if len(ctl) < 50:  # e.g. sources without remarks: compare with all comparable ongoing project-months
+        ctl = p[~near & p["risk_6"].notna() & (p["progress"] < 95)]
+        basis = "all ongoing project-months without a recorded action"
+    return {"n": int(len(ctl)), "basis": basis,
             "delta_risk_6m": round(float((ctl["risk_6"] - ctl["risk_composite"]).mean()), 2),
             "velocity_after_6m": round(float(((ctl["prog_6"] - ctl["progress"]) / 6).mean()), 3),
             "velocity_before": round(float(ctl["velocity_6m"].mean()), 3)}

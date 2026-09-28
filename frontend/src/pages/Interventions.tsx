@@ -63,6 +63,11 @@ export default function InterventionsPage() {
           <table className="tbl">
             <thead><tr><th>Month</th><th>Project</th><th>Action</th><th className="text-right">Risk before</th><th className="text-right">After 6m</th><th className="text-right">vs control</th><th>Bottleneck resolved</th><th>Outcome</th></tr></thead>
             <tbody>
+              {data.items.length === 0 && (
+                <tr><td colSpan={8} className="p-6 text-center text-slate-500">
+                  No decisions recorded yet. Log an action from a project's <b>Decisions &amp; assistant</b> tab; PRISM then tracks its risk over the following months.
+                </td></tr>
+              )}
               {data.items.map((x) => (
                 <tr key={x.id}>
                   <td className="whitespace-nowrap">{fmtMonth(x.intervention_month)}</td>

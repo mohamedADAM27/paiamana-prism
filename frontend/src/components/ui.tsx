@@ -114,3 +114,48 @@ export function Select({ value, onChange, options, placeholder }: {
     </select>
   );
 }
+
+export function Tabs<T extends string>({ tabs, value, onChange }: {
+  tabs: { key: T; label: string; badge?: ReactNode }[]; value: T; onChange: (v: T) => void;
+}) {
+  return (
+    <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 print:hidden">
+      {tabs.map((t) => (
+        <button key={t.key} onClick={() => onChange(t.key)}
+          className={clsx("-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition",
+            value === t.key ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-800")}>
+          {t.label}{t.badge}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({ options, value, onChange }: {
+  options: { key: T; label: string }[]; value: T; onChange: (v: T) => void;
+}) {
+  return (
+    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+      {options.map((o) => (
+        <button key={o.key} onClick={() => onChange(o.key)}
+          className={clsx("rounded-md px-2.5 py-1 text-xs font-medium",
+            value === o.key ? "bg-white text-brand-700 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ExportButton({ onClick, label = "Export CSV" }: { onClick: () => void; label?: string }) {
+  return (
+    <button className="btn-ghost text-xs print:hidden" onClick={onClick}>
+      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+      {label}
+    </button>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">{children}</div>;
+}

@@ -112,7 +112,7 @@ export default function BenchmarkPage() {
       </div>
 
       <Card className="mt-4" title="CUF sufficiency: do non-CUF variables add predictive value?"
-        subtitle="Same split, same algorithm: CUF fields only vs CUF + contractor credit, land-acquisition friction, weather/geopolitical exposure and construction-cost inflation" bodyClass="p-0">
+        subtitle="Same split, same algorithm: CUF fields only vs CUF + non-CUF variables — the track record of the same implementing agency, state and sector on other projects (derived point-in-time), plus external variables such as contractor credit or cost inflation when supplied" bodyClass="p-0">
         <div className="overflow-x-auto">
           <table className="tbl">
             <thead><tr><th>Dimension</th><th>Horizon</th><th className="text-right">CUF-only AUC</th><th className="text-right">CUF + non-CUF AUC</th><th className="text-right">Uplift [95% CI]</th><th className="text-right">Early-stage (&lt;35% elapsed) CUF → +non-CUF</th><th>Verdict</th></tr></thead>

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, FolderOpen, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, FileText, FolderOpen, Loader2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { Card, PageHeader } from "../components/ui";
 import { ApiError, useApi } from "../lib/api";
@@ -14,6 +14,9 @@ interface DataStatus {
   last_error: string | null;
   loaded: { data_dir: string; files: string[]; ingest_notes: string[]; first_month: string; n_projects: number } | null;
   as_of: string | null;
+  importing: boolean;
+  import_results: { file: string; status: string; month?: string; rows?: number; detail?: string }[];
+  report_pdfs: string[];
 }
 interface UploadResult { saved: string[]; projects: number; monthly_rows: number; months: number; notes: string[]; detail: string }
 
@@ -45,6 +48,13 @@ export default function DataPage() {
   };
 
   const real = st?.active_source === "real";
+  const runImport = async () => {
+    setErr(null);
+    await fetch("/api/data/import-reports", { method: "POST" });
+    qc.invalidateQueries({ queryKey: ["/data/status"] });
+  };
+  const imported = (st?.import_results ?? []).filter((r) => r.status === "imported" || r.status === "cached");
+  const skipped = (st?.import_results ?? []).filter((r) => !["imported", "cached"].includes(r.status));
   return (
     <>
       <PageHeader title="Data sources" subtitle="Load real PAIMANA / OCMS exports. PRISM validates them, then retrains every model on them." />
@@ -67,6 +77,32 @@ export default function DataPage() {
           <div className="mt-1">{st.last_error}</div>
         </div>
       )}
+
+      <Card className="mb-4" title={<span className="flex items-center gap-1.5"><FileText className="h-4 w-4" /> Flash Report PDFs</span>}
+        subtitle={`${st?.report_pdfs.length ?? 0} PDF(s) in data/reports/. Monthly Flash Reports (2024 onwards) are converted into one table per month in data/real/.`}
+        actions={<button className="btn" disabled={st?.importing || st?.building || !st?.report_pdfs.length} onClick={runImport}>
+          {st?.importing ? <><Loader2 className="h-4 w-4 animate-spin" /> Extracting…</> : "Import PDFs & retrain"}</button>}>
+        {st?.importing && <p className="muted mb-2">Reading every table in every report — this takes several minutes for a full archive.</p>}
+        {(st?.import_results.length ?? 0) > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <div className="card-title mb-1">Imported ({imported.length})</div>
+              <ul className="max-h-56 space-y-0.5 overflow-y-auto text-xs">
+                {imported.sort((a, b) => (a.month ?? "").localeCompare(b.month ?? "")).map((r) => (
+                  <li key={r.file} className="flex justify-between gap-2"><span className="truncate">{r.file.split("/").pop()}</span>
+                    <span className="shrink-0 text-slate-500">{r.month}{r.rows ? ` · ${r.rows} projects` : ""}</span></li>))}
+              </ul>
+            </div>
+            <div>
+              <div className="card-title mb-1">Not imported ({skipped.length})</div>
+              <ul className="max-h-56 space-y-0.5 overflow-y-auto text-xs">
+                {skipped.map((r) => (
+                  <li key={r.file}><span className="font-medium">{r.file.split("/").pop()}</span> <span className="text-slate-500">— {r.status}{r.detail ? `: ${r.detail}` : ""}</span></li>))}
+              </ul>
+            </div>
+          </div>
+        ) : <p className="muted">Not imported yet in this session. Existing extracts in data/real/ are used automatically.</p>}
+      </Card>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Upload files" subtitle="CSV or Excel. Either one file per reporting month (e.g. PAIMANA_April_2025.xlsx) or project_master + monthly_snapshots">

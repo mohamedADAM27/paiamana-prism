@@ -42,7 +42,7 @@ REQUIRED_MASTER = {"project_id", "project_name", "ministry", "sector", "state", 
                    "original_completion", "original_cost_cr"}
 REQUIRED_MONTHLY = {"project_id", "report_month", "physical_progress_pct", "cumulative_expenditure_cr",
                     "revised_cost_cr", "revised_completion"}
-MASTER_OPTIONAL = ["latitude", "longitude", "implementing_agency", "contractor_name", "contractor_credit_score",
+MASTER_OPTIONAL = ["approval_date", "latitude", "longitude", "implementing_agency", "contractor_name", "contractor_credit_score",
                    "land_acquisition_friction_score", "weather_geopolitical_risk_index"]
 
 # normalised header -> canonical column
@@ -139,12 +139,16 @@ def _read(path: Path) -> pd.DataFrame:
     df = pd.read_csv(path) if path.suffix.lower() == ".csv" else pd.read_excel(path)
     df = df.dropna(how="all")
     rename = {}
+    exact = {_norm(c) for c in df.columns}
     for c in df.columns:
         n = _norm(c)
         target = _ALIAS_LOOKUP.get(n)
         if target is None:  # also try without a trailing unit, e.g. "revised_cost_rs_cr" -> "revised_cost"
             target = _ALIAS_LOOKUP.get(re.sub(r"_(in_)?(rs_)?(cr|crore|crores)$|_(percent|pct|in_percent)$", "", n))
-        rename[c] = target or n
+        target = target or n
+        if target != n and target in exact:  # the file has the exact column: an alias must not replace it
+            target = n
+        rename[c] = target
     df = df.rename(columns=rename)
     return df.loc[:, ~df.columns.duplicated()]
 
@@ -204,6 +208,12 @@ def load_raw(raw_dir: Path | None = None) -> dict:
     monthly = pd.concat(parts, ignore_index=True)
     if named:
         notes.append(f"Report month taken from the file name for {len(named)} file(s), e.g. {named[0]}")
+    is_flash = {"paimana_code", "ocms_code"} <= set(monthly.columns)
+    if is_flash:  # imported Flash Report PDFs
+        from prism.data.pdf_import import harmonise, link_project_ids
+        monthly["project_id"] = link_project_ids(monthly)
+        monthly = harmonise(monthly)
+        notes.append("Flash Report extracts: OCMS-era and PAIMANA-era records linked by project code")
     if "project_id" not in monthly.columns:
         raise ValueError("Monthly data has no project_id column. See data/real/README.md for accepted names.")
     monthly["project_id"] = monthly["project_id"].astype("string").str.strip()
@@ -233,8 +243,27 @@ def load_raw(raw_dir: Path | None = None) -> dict:
     for c in ("start_date", "original_completion"):
         master[c] = _to_month(master[c])
     master["original_cost_cr"] = _to_number(master["original_cost_cr"])
+    # reports print "N.A." for some original completion dates: fall back to the earliest reported one
+    no_doc = master["original_completion"].isna()
+    if no_doc.any() and "revised_completion" in monthly.columns:
+        first_doc = (monthly.assign(_d=_to_month(monthly["revised_completion"])).sort_values("report_month")
+                     .dropna(subset=["_d"]).groupby("project_id")["_d"].first())
+        master.loc[no_doc, "original_completion"] = master.loc[no_doc, "project_id"].map(first_doc)
+        filled = int(master.loc[no_doc, "original_completion"].notna().sum())
+        if filled:
+            notes.append(f"{filled} project(s) without an original completion date use their earliest reported completion date")
     for c in ("project_name", "ministry", "sector", "state"):
         master[c] = master[c].astype("string").str.strip().fillna("Unknown")
+    no_start = master["start_date"].isna()
+    if no_start.any():
+        if "approval_date" in master.columns:  # sanction/approval date is the next best start marker
+            master["approval_date"] = _to_month(master["approval_date"])
+            master.loc[no_start, "start_date"] = master.loc[no_start, "approval_date"]
+        still = master["start_date"].isna()
+        first_seen = monthly.groupby("project_id")["report_month"].min()
+        master.loc[still, "start_date"] = master.loc[still, "project_id"].map(first_seen)
+        notes.append(f"{int(no_start.sum())} project(s) without a start date use their approval date "
+                     f"({int(no_start.sum() - still.sum())}) or first reporting month ({int(still.sum())})")
     bad = master["start_date"].isna() | master["original_completion"].isna() | ~(master["original_cost_cr"] > 0)
     if bad.any():
         notes.append(f"Dropped {int(bad.sum())} project(s) with unreadable start/completion date or cost: "
@@ -291,6 +320,11 @@ def load_raw(raw_dir: Path | None = None) -> dict:
         monthly["status"] = np.where(st.str.contains("complet", na=False), "Completed", "Ongoing")
     else:
         monthly["status"] = np.where(monthly["physical_progress_pct"] >= 99.5, "Completed", "Ongoing")
+    monthly = monthly.sort_values(["project_id", "report_month"])
+    if is_flash:
+        monthly, extra = _flash_report_lifecycle(monthly)
+        notes.extend(extra)
+    monthly = _fill_month_gaps(monthly, notes)
     keep_monthly = [c for c in monthly.columns if c not in master.columns or c == "project_id"]
     monthly = monthly[keep_monthly]
 
@@ -315,6 +349,48 @@ def load_raw(raw_dir: Path | None = None) -> dict:
         log.info("ingest: %s", n)
     return {"master": master.reset_index(drop=True), "monthly": monthly.reset_index(drop=True), "macro": macro,
             "interventions": iv, "notes": notes, "files": [f.name for f in source_files(raw_dir)]}
+
+
+def _fill_month_gaps(monthly: pd.DataFrame, notes: list[str]) -> pd.DataFrame:
+    """Put every project on a complete monthly timeline between its first and last report.
+
+    Months without a report become rows with missing values: the Data Trust engine flags them
+    and forward-fills the cumulative series, and every "n months ahead" feature/label is then a
+    true calendar offset rather than "n reports ahead"."""
+    parts, added = [], 0
+    for pid, g in monthly.groupby("project_id", sort=False):
+        full = pd.date_range(g["report_month"].min(), g["report_month"].max(), freq="MS")
+        if len(full) != len(g):
+            g = g.set_index("report_month").reindex(full).rename_axis("report_month").reset_index()
+            added += int(g["project_id"].isna().sum())
+            g["project_id"] = pid
+            for c in ("revised_cost_cr", "revised_completion", "status", "status_reported"):
+                if c in g.columns:
+                    g[c] = g[c].ffill()
+        parts.append(g)
+    if added:
+        notes.append(f"{added} project-month(s) had no report (e.g. a month's report missing); "
+                     "kept as gaps and treated as not reported")
+    return pd.concat(parts, ignore_index=True)
+
+
+def _flash_report_lifecycle(monthly: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """In Flash Reports a project leaves the ongoing list when it is completed (or dropped).
+    Projects missing from the latest report without a 'Completed' row are closed at their last
+    report: Completed if they were >= 95% complete, otherwise Dropped (not counted as ongoing)."""
+    last_month = monthly["report_month"].max()
+    monthly["status_reported"] = monthly["status"]  # what the report itself said (used for trends)
+    last = monthly.groupby("project_id").tail(1)
+    gone = last[(last["report_month"] < last_month) & (last["status"] == "Ongoing")]
+    done = gone["physical_progress_pct"].fillna(0) >= 95
+    idx_done, idx_drop = gone.index[done], gone.index[~done]
+    monthly.loc[idx_done, "status"] = "Completed"
+    monthly.loc[idx_drop, "status"] = "Dropped"
+    notes = []
+    if len(gone):
+        notes.append(f"{len(gone)} project(s) left the ongoing list without a completion entry: "
+                     f"{int(done.sum())} marked Completed (>= 95% progress), {int((~done).sum())} marked Dropped")
+    return monthly, notes
 
 
 def build_canonical(raw: dict) -> pd.DataFrame:

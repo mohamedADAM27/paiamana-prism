@@ -27,7 +27,10 @@ CUF_FEATURES = [
     "bn_contractor_6m", "bn_funding_6m", "bn_litigation_6m", "bn_design_geo_6m", "report_quality_6m",
 ]
 NON_CUF_FEATURES = [
+    # external variables (supplied when available; constant otherwise, which the models ignore)
     "contractor_credit_score", "land_acquisition_friction_score", "weather_geopolitical_risk_index", "cci_yoy_pct",
+    # portfolio context: track record of *other* projects, as known at the same month
+    "peer_agency_slip", "peer_agency_cost_growth", "peer_state_slip", "peer_sector_cost_growth",
 ]
 ALL_FEATURES = CUF_FEATURES + NON_CUF_FEATURES
 
@@ -63,6 +66,10 @@ FEATURE_LABELS = {
     "land_acquisition_friction_score": "Regional land-acquisition friction (non-CUF)",
     "weather_geopolitical_risk_index": "Weather / geopolitical exposure (non-CUF)",
     "cci_yoy_pct": "Construction cost inflation YoY (non-CUF)",
+    "peer_agency_slip": "Implementing agency's slippage on other projects (context)",
+    "peer_agency_cost_growth": "Implementing agency's cost growth on other projects (context)",
+    "peer_state_slip": "Slippage of other projects in the same state (context)",
+    "peer_sector_cost_growth": "Cost growth of other projects in the same sector (context)",
 }
 
 _BN_GROUPS = {
@@ -134,11 +141,30 @@ def build_features(d: pd.DataFrame) -> pd.DataFrame:
     reported = (~(f["flag_missing_progress"] | f["flag_missing_expenditure"] | f["flag_missing_remarks"])).astype(float)
     f["report_quality_6m"] = reported.groupby(pid).transform(lambda s: s.rolling(6, min_periods=1).mean())
 
+    _peer_context(f)
     f[ALL_FEATURES] = f[ALL_FEATURES].astype(float).replace([np.inf, -np.inf], np.nan)
     return add_labels(f)
 
 
+def _peer_context(f: pd.DataFrame) -> None:
+    """Leave-one-out peer averages at the same reporting month (no look-ahead, excludes the project itself).
+    These are not CUF fields of the project but can be derived from the rest of the portfolio."""
+    for col, key, val in (("peer_agency_slip", "implementing_agency", "slip_months"),
+                          ("peer_agency_cost_growth", "implementing_agency", "cost_growth_pct"),
+                          ("peer_state_slip", "state", "slip_months"),
+                          ("peer_sector_cost_growth", "sector", "cost_growth_pct")):
+        if key not in f.columns:
+            f[col] = np.nan
+            continue
+        g = f.groupby([f[key].astype("string").fillna("?"), "report_month"])[val]
+        tot, n = g.transform("sum"), g.transform("count")
+        f[col] = ((tot - f[val].fillna(0)) / (n - f[val].notna().astype(int))).where(n > 1)
+
+
 def add_labels(f: pd.DataFrame) -> pd.DataFrame:
+    # a month counts as observed only if the project actually reported it; carried-forward gap
+    # months would otherwise look like stalls and teach the models a reporting artefact
+    f["reported"] = f["physical_progress_pct"].notna() | f["cumulative_expenditure_cr"].notna()
     g = f.groupby("project_id", sort=False)
     completed = g["status"].transform("last").eq("Completed")
     n_rows = g["progress"].transform("size")
@@ -152,7 +178,8 @@ def add_labels(f: pd.DataFrame) -> pd.DataFrame:
         fut_cost = g["cost_growth_pct"].shift(-h).fillna(g["cost_growth_pct"].transform("last"))
         fut_slip = g["slip_months"].shift(-h).fillna(g["slip_months"].transform("last"))
         fut_prog = g["progress"].shift(-h).fillna(g["progress"].transform("last"))
-        known = (observed | within_after_completion) & ongoing_now
+        reported_then = g["reported"].shift(-h).fillna(False).astype(bool)
+        known = ((observed & reported_then) | within_after_completion) & ongoing_now & f["reported"]
 
         cost_evt = (fut_cost - f["cost_growth_pct"]) >= COST_EVENT_PP
         sched_evt = (fut_slip - f["slip_months"]) >= SCHEDULE_EVENT_MONTHS

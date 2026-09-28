@@ -1,4 +1,8 @@
-# Put real PAIMANA / OCMS data here
+# Real PAIMANA / OCMS data
+
+The `paimana_YYYY-MM.csv` files here are extracted from the Flash Report PDFs in
+`data/reports/` (`python -m prism.data.pdf_import`). While this folder has data, the app uses it
+instead of the synthetic demo data. To add more, drop CSV/Excel exports here as described below.
 
 Drop your files **directly in this folder** (not in `templates/`) and PRISM uses them
 instead of the synthetic demo data the next time it starts. You can also upload from

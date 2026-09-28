@@ -32,7 +32,7 @@ export default function OverviewPage() {
       legend: { bottom: 0, icon: "circle" },
       series: [{
         type: "pie", radius: ["52%", "75%"], center: ["50%", "44%"], avoidLabelOverlap: true,
-        label: { show: true, formatter: "{c}", fontWeight: 600 },
+        label: { show: true, position: "inside", formatter: "{c}", fontWeight: 600, color: "#fff" },
         data: ragOrder.map((k) => ({ name: k, value: data.rag[k] ?? 0, itemStyle: { color: RAG_COLOR[k] } })),
       }],
     };
@@ -104,8 +104,8 @@ export default function OverviewPage() {
         subtitle={`Central sector infrastructure projects ≥ ₹150 Cr · reporting month ${fmtMonth(data.as_of)}`} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Ongoing projects" value={fmtNum(k.ongoing, 0)} hint={`${fmtNum(k.completed, 0)} completed · ${fmtNum(k.projects, 0)} total`} icon={<TrendingUp className="h-4 w-4" />} />
-        <Kpi label="Revised cost" value={fmtCr(k.revised_cost_cr)} hint={`vs ${fmtCr(k.original_cost_cr)} sanctioned (+${fmtPct(k.cost_escalation_pct)})`} icon={<IndianRupee className="h-4 w-4" />} />
-        <Kpi label="Red projects" tone="red" value={fmtNum(data.rag.Red ?? 0, 0)} hint={`${fmtNum(data.warnings_by_horizon["3"], 0)} with a 3-month warning`} icon={<AlertOctagon className="h-4 w-4" />} />
+        <Kpi label="Revised cost" value={fmtCr(k.revised_cost_cr)} hint={`ongoing projects · vs ${fmtCr(k.original_cost_cr)} sanctioned (+${fmtPct(k.cost_escalation_pct)})`} icon={<IndianRupee className="h-4 w-4" />} />
+        <Kpi label="Red projects" tone="red" value={fmtNum(data.rag.Red ?? 0, 0)} hint={`${fmtNum(data.warnings_by_horizon["3"], 0)} with a 3-month warning of some kind`} icon={<AlertOctagon className="h-4 w-4" />} />
         <Kpi label="Deteriorating" tone="amber" value={fmtNum((data.trajectory["Rapidly Deteriorating"] ?? 0) + (data.trajectory["Deteriorating"] ?? 0), 0)}
           hint={`${data.trajectory["Rapidly Deteriorating"] ?? 0} rapidly · avg data confidence ${fmtNum(k.avg_data_confidence, 0)}/100`} />
       </div>
@@ -136,7 +136,7 @@ export default function OverviewPage() {
               <tbody>
                 {data.top_priority.map((p) => (
                   <tr key={p.project_id} className="cursor-pointer" onClick={() => navigate(`/projects/${p.project_id}`)}>
-                    <td><div className="font-medium text-slate-900">{p.project_name}</div><div className="muted">{p.project_id} · {p.ministry}</div></td>
+                    <td><div className="line-clamp-2 font-medium text-slate-900" title={p.project_name}>{p.project_name}</div><div className="muted">{p.project_id} · {p.ministry}</div></td>
                     <td><RagBadge rag={p.rag} /></td>
                     <td><TrajBadge t={p.trajectory} /></td>
                     <td className="text-right tabular-nums">{fmtNum(p.risk_composite)}</td>

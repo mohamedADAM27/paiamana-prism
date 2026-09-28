@@ -14,6 +14,7 @@ from prism.engines.analogues import summarise
 from prism.engines.explain import drivers
 from prism.engines.features import ALL_FEATURES
 from prism.engines.forecasting import forecast_project
+from prism.engines.portfolio import ministry_label
 from prism.engines.remarks import CATEGORY_LABELS
 from prism.engines.trajectory import DIM_LABEL
 
@@ -63,7 +64,7 @@ def project_evidence(state, project_id: str, interventions: list[dict] | None = 
     as_of = _m(r["report_month"])
 
     ev.add("facts", "Project", r["project_name"],
-           f"{r['project_name']} ({project_id}) is a {r['sector']} project of the Ministry of {r['ministry']} in {r['state']}, "
+           f"{r['project_name']} ({project_id}) is a {r['sector']} project of the {ministry_label(r['ministry'])} in {r['state']}, "
            f"status {r['status']}, last reported {as_of}.")
     ev.add("facts", "Sanctioned vs revised cost", round(float(r["revised_cost_cr"]), 1),
            f"Original sanctioned cost is Rs {r['original_cost_cr']:,.1f} Cr; current revised cost is Rs {r['revised_cost_cr']:,.1f} Cr, "
@@ -169,9 +170,10 @@ def portfolio_evidence(state) -> dict:
     rag = live["rag"].value_counts()
     ev.add("portfolio", "Portfolio size", int(len(L)),
            f"PRISM monitors {len(L)} projects as of {as_of}: {len(live)} ongoing and {int((L['status'] == 'Completed').sum())} completed.")
-    ev.add("portfolio", "Portfolio cost", round(float(L["revised_cost_cr"].sum()), 1),
-           f"Total original cost Rs {L['original_cost_cr'].sum():,.1f} Cr vs revised cost Rs {L['revised_cost_cr'].sum():,.1f} Cr "
-           f"({(L['revised_cost_cr'].sum() / L['original_cost_cr'].sum() - 1) * 100:.1f}% escalation).", "Rs Cr")
+    ev.add("portfolio", "Portfolio cost", round(float(live["revised_cost_cr"].sum()), 1),
+           f"Ongoing projects: total original cost Rs {live['original_cost_cr'].sum():,.1f} Cr vs revised cost "
+           f"Rs {live['revised_cost_cr'].sum():,.1f} Cr ({(live['revised_cost_cr'].sum() / live['original_cost_cr'].sum() - 1) * 100:.1f}% "
+           f"escalation); expenditure Rs {live['expenditure'].sum():,.1f} Cr.", "Rs Cr")
     ev.add("portfolio", "RAG distribution", int(rag.get("Red", 0)),
            f"Of ongoing projects, {int(rag.get('Red', 0))} are Red, {int(rag.get('Amber', 0))} Amber and {int(rag.get('Green', 0))} Green.")
     traj = live["trajectory"].value_counts()
@@ -195,7 +197,7 @@ def portfolio_evidence(state) -> dict:
                f"cost escalation {s['cost_escalation_pct']:.1f}%.")
     for m in state.portfolio["by_ministry"][:3]:
         ev.add("ministries", m["name"], m["avg_risk"],
-               f"Ministry of {m['name']}: average composite risk {m['avg_risk']:.1f}/100, {m['red']} Red projects, "
+               f"{ministry_label(m['name'])}: average composite risk {m['avg_risk']:.1f}/100, {m['red']} Red projects, "
                f"{m['deteriorating']} deteriorating.")
     for p in state.portfolio["patterns"]:
         ev.add("patterns", "Systemic pattern", None, p)

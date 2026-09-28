@@ -1,4 +1,4 @@
-export type Rag = "Red" | "Amber" | "Green" | "Completed";
+export type Rag = "Red" | "Amber" | "Green" | "Completed" | "Dropped";
 export type Dimension = "cost" | "schedule" | "implementation";
 
 export interface Health {

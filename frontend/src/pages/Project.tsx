@@ -1,12 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardCheck, FileSearch, Info, Plus } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, FileSearch, Info, Plus, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ChatPanel } from "../components/ChatPanel";
 import { EChart } from "../components/EChart";
-import { Card, ErrorBox, Kpi, Loading, RagBadge, SeverityBadge, TrajBadge } from "../components/ui";
+import { Card, ErrorBox, Kpi, Loading, RagBadge, SeverityBadge, Tabs, TrajBadge } from "../components/ui";
 import { api, useApi } from "../lib/api";
-import { DIM_COLOR, DIM_LABEL, fmtCr, fmtMonth, fmtNum, fmtPct, fmtProb } from "../lib/format";
+import { DIM_COLOR, DIM_LABEL, fmtCr, fmtMonth, fmtNum, fmtPct, fmtProb, ministryLabel } from "../lib/format";
 import type { Driver, EvidenceItem, Intervention, Meta, Pathway, ProjectDetail } from "../lib/types";
 
 type Series = { method: string; mean: number[]; lower: number[]; upper: number[] };
@@ -49,6 +49,7 @@ export default function ProjectPage() {
   const ev = useApi<{ items: EvidenceItem[]; pathways: Pathway[] }>(`/projects/${id}/evidence`);
   const iv = useApi<{ items: Intervention[] }>(`/interventions?project_id=${id}`);
   const meta = useApi<Meta>("/meta");
+  const [tab, setTab] = useState<"overview" | "drivers" | "forecast" | "evidence" | "actions">("overview");
 
   const charts = useMemo(() => {
     if (!ts.data || !fc.data) return null;
@@ -99,14 +100,17 @@ export default function ProjectPage() {
 
   return (
     <>
-      <Link to="/projects" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" /> Projects</Link>
+      <div className="mb-3 flex items-center justify-between print:hidden">
+        <Link to="/projects" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" /> Projects</Link>
+        <button className="btn-ghost text-xs" onClick={() => window.print()}><Printer className="h-3.5 w-3.5" /> Print project brief</button>
+      </div>
       <div className="card mb-4 flex flex-wrap items-start justify-between gap-4 p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold text-slate-900">{d.project_name}</h1>
             <RagBadge rag={d.rag} /> <TrajBadge t={d.trajectory} />
           </div>
-          <p className="mt-1 text-sm text-slate-500">{d.project_id} · Ministry of {d.ministry} · {d.sector} · {d.state}</p>
+          <p className="mt-1 text-sm text-slate-500">{d.project_id} · {ministryLabel(d.ministry)} · {d.sector} · {d.state}</p>
           <p className="muted mt-1">Agency: {d.implementing_agency} · Contractor: {d.contractor_name} · Started {fmtMonth(d.start_date)} · Last report {fmtMonth(d.report_month)}</p>
         </div>
         <div className="flex gap-6 text-right">
@@ -117,16 +121,24 @@ export default function ProjectPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Tabs value={tab} onChange={setTab} tabs={[
+        { key: "overview", label: "Overview & warnings", badge: d.warnings.length ? <span className="chip bg-red-100 text-red-700">{d.warnings.length}</span> : null },
+        { key: "drivers", label: "Risk drivers & overrun" },
+        { key: "forecast", label: "Forecast" },
+        { key: "evidence", label: "Analogues & remarks" },
+        { key: "actions", label: "Decisions & assistant" },
+      ]} />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Physical progress" value={fmtPct(d.progress)} hint={`planned ${fmtPct(d.expected_progress)} · gap ${fmtNum(d.completion_gap)} pp`} />
         <Kpi label="Cost" value={fmtCr(d.revised_cost_cr)} tone={d.cost_growth_pct > 20 ? "red" : d.cost_growth_pct > 0 ? "amber" : "default"}
-          hint={`sanctioned ${fmtCr(d.original_cost_cr)} · +${fmtPct(d.cost_growth_pct)} (${d.n_cost_revisions} revisions)`} />
+          hint={`sanctioned ${fmtCr(d.original_cost_cr)} · ${d.cost_growth_pct >= 0 ? "+" : ""}${fmtPct(d.cost_growth_pct)} (${d.n_cost_revisions} revisions)`} />
         <Kpi label="Schedule" value={fmtMonth(d.revised_completion)} tone={d.slip_months > 12 ? "red" : d.slip_months > 0 ? "amber" : "default"}
           hint={`original ${fmtMonth(d.original_completion)} · ${d.slip_months} months slip`} />
         <Kpi label="Progress velocity" value={`${fmtNum(d.velocity_3m, 2)} pp/mo`} tone={d.velocity_3m < d.required_velocity ? "amber" : "green"}
           hint={`required ${fmtNum(d.required_velocity, 2)} pp/mo to meet revised date`} />
       </div>
 
+      <div className={tab === "overview" ? "" : "hidden print:block"}>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card title="Early-warning probabilities" subtitle="Probability of an adverse event within each horizon; outlined cells exceed the calibrated alert threshold">
           <table className="w-full text-sm">
@@ -163,7 +175,8 @@ export default function ProjectPage() {
           {charts ? <EChart option={charts.risk} height={300} /> : <Loading />}
         </Card>
       </div>
-
+      </div>
+      <div className={tab === "forecast" ? "" : "hidden print:block"}>
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card title="Physical progress & forecast"
           subtitle={fc.data ? `${fc.data.progress.method}; projected completion ${fmtMonth(fc.data.projected_completion)}${fc.data.additional_slip_months !== null ? ` (${fc.data.additional_slip_months >= 0 ? "+" : ""}${fc.data.additional_slip_months} months vs revised date)` : ""}` : ""}>
@@ -173,7 +186,8 @@ export default function ProjectPage() {
           {charts ? <EChart option={charts.money} height={300} /> : <Loading />}
         </Card>
       </div>
-
+      </div>
+      <div className={tab === "drivers" ? "" : "hidden print:block"}>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2" title="Why is this project at risk? (SHAP)"
           subtitle="Contribution of each factor to the model's log-odds for this project. Red bars raise risk; green lower it. ◆ = non-CUF variable."
@@ -229,7 +243,8 @@ export default function ProjectPage() {
           ) : <p className="muted">Project completed — final outcome known.</p>}
         </Card>
       </div>
-
+      </div>
+      <div className={tab === "overview" ? "" : "hidden print:block"}>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card title={<span className="flex items-center gap-1.5"><ClipboardCheck className="h-4 w-4" /> Review pathways</span>}
           subtitle="Evidence-linked options for the administrator — PRISM supports, it does not decide">
@@ -258,7 +273,8 @@ export default function ProjectPage() {
           ) : <Loading />}
         </Card>
       </div>
-
+      </div>
+      <div className={tab === "evidence" ? "" : "hidden print:block"}>
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Card title={<span className="flex items-center gap-1.5"><FileSearch className="h-4 w-4" /> Historical analogues</span>}
           subtitle="Completed projects that looked like this one at the same stage — and how they finished" bodyClass="p-0">
@@ -280,6 +296,7 @@ export default function ProjectPage() {
           </div>
         </Card>
         <Card title="Reported remarks (bottleneck extraction)" subtitle={`Current bottleneck: ${d.bottleneck_label}${d.bottleneck_streak > 0 ? ` — unresolved for ${d.bottleneck_streak} months` : ""}`}>
+          {remarks.length === 0 && <p className="muted">This data source carries no free-text remarks for the project, so bottleneck extraction has nothing to read.</p>}
           <ul className="max-h-72 space-y-2 overflow-y-auto text-sm">
             {remarks.map((r, i) => (
               <li key={i} className="flex gap-3">
@@ -291,7 +308,8 @@ export default function ProjectPage() {
           </ul>
         </Card>
       </div>
-
+      </div>
+      <div className={tab === "actions" ? "" : "hidden print:block"}>
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card title="Data trust" subtitle="Checked before any prediction is made">
           {tr.data ? (
@@ -315,6 +333,7 @@ export default function ProjectPage() {
         <Card title="Ask PRISM about this project" subtitle="Local LLM with evidence grounding">
           <ChatPanel projectId={id} height={380} suggestions={["Why is this project at risk?", "What should we do next?", "When will it complete?", "Is the data reliable?", "How did similar projects end?"]} />
         </Card>
+      </div>
       </div>
     </>
   );

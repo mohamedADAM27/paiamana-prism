@@ -3,6 +3,7 @@ export const RAG_COLOR: Record<string, string> = {
   Amber: "#f59e0b",
   Green: "#16a34a",
   Completed: "#64748b",
+  Dropped: "#a8a29e",
 };
 
 export const TRAJ_COLOR: Record<string, string> = {
@@ -43,3 +44,6 @@ export const fmtMonth = (ym: string | null | undefined) => {
   const [y, m] = ym.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleString("en-IN", { month: "short", year: "numeric" });
 };
+
+/** "Railways" -> "Ministry of Railways"; names that already say Ministry/Department are kept. */
+export const ministryLabel = (m: string) => (/^(ministry|department|dept)\b/i.test(m) ? m : `Ministry of ${m}`);

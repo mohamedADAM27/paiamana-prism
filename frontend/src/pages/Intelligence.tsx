@@ -8,11 +8,13 @@ interface Fp {
   name: string; projects: number; ongoing: number; completed: number; avg_risk: number; avg_cost_risk: number; avg_schedule_risk: number;
   avg_implementation_risk: number; red: number; amber: number; deteriorating: number; cost_escalation_pct: number; median_slip: number; avg_velocity: number;
 }
+interface Ent { name: string; projects: number; ongoing: number; completed: number; avg_slip: number; avg_cost_growth: number; avg_risk: number; delayed_share: number; red: number }
 interface Intel {
   bottleneck_frequency: { window_months: number; overall: { category: string; label: string; projects: number }[] };
   bottleneck_impact: { category: string; label: string; n_reports: number; cost_lift: number; schedule_lift: number; stall_lift: number; cost_event_rate: number; schedule_event_rate: number }[];
   recurring: { project_id: string; project_name: string; ministry: string; label: string; months_unresolved: number }[];
-  by_ministry: Fp[]; by_sector: Fp[]; contractors: { contractor: string; projects: number; ongoing: number; avg_slip: number; avg_cost_growth: number; avg_risk: number; credit: number; red: number }[];
+  by_ministry: Fp[]; by_sector: Fp[];
+  agencies: Ent[]; contractors: Ent[];
   patterns: string[];
 }
 
@@ -79,14 +81,15 @@ export default function IntelligencePage() {
             </table>
           </div>
         </Card>
-        <Card title="Contractor benchmarking" subtitle="Contractors with 2+ projects, ranked by average risk" bodyClass="p-0">
+        <Card title={data.contractors.length ? "Contractor benchmarking" : "Implementing agency benchmarking"}
+          subtitle={`${data.contractors.length ? "Contractors" : "Agencies"} with 2+ projects, ranked by average risk`} bodyClass="p-0">
           <div className="max-h-96 overflow-auto">
             <table className="tbl">
-              <thead><tr><th>Contractor</th><th className="text-right">Projects</th><th className="text-right">Avg risk</th><th className="text-right">Avg slip</th><th className="text-right">Avg cost growth</th><th className="text-right">Credit</th></tr></thead>
+              <thead><tr><th>{data.contractors.length ? "Contractor" : "Agency"}</th><th className="text-right">Projects</th><th className="text-right">Avg risk</th><th className="text-right">Delayed</th><th className="text-right">Avg slip</th><th className="text-right">Avg cost growth</th></tr></thead>
               <tbody>
-                {data.contractors.slice(0, 40).map((c) => (
-                  <tr key={c.contractor}><td>{c.contractor}</td><td className="text-right">{c.projects}</td><td className="text-right tabular-nums">{fmtNum(c.avg_risk)}</td>
-                    <td className="text-right tabular-nums">{fmtNum(c.avg_slip, 0)} mo</td><td className="text-right tabular-nums">{fmtPct(c.avg_cost_growth)}</td><td className="text-right tabular-nums">{fmtNum(c.credit, 0)}</td></tr>
+                {(data.contractors.length ? data.contractors : data.agencies).slice(0, 50).map((c) => (
+                  <tr key={c.name}><td className="max-w-xs">{c.name}</td><td className="text-right">{c.projects}</td><td className="text-right tabular-nums">{fmtNum(c.avg_risk)}</td>
+                    <td className="text-right tabular-nums">{fmtPct(c.delayed_share, 0)}</td><td className="text-right tabular-nums">{fmtNum(c.avg_slip, 0)} mo</td><td className="text-right tabular-nums">{fmtPct(c.avg_cost_growth)}</td></tr>
                 ))}
               </tbody>
             </table>

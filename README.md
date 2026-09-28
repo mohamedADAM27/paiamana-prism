@@ -1,90 +1,126 @@
 # PAIMANA PRISM — Predictive Risk Intelligence for Smart Infrastructure Monitoring
 
-**SIH 2026 · Problem Statement 26103** (MoSPI / IPMD, *Use case on web-based integrated project-monitoring platform*) · Theme: Smart Automation · Team **Cypher Knights**
+**SIH 2026 · Problem Statement 26103** (MoSPI / DIID, *Use case on web-based integrated project-monitoring platform*) · Theme: Smart Automation · Team **Cypher Knights**
 
-PRISM is an AI decision-support layer that sits on top of PAIMANA/OCMS data. It does not change the existing monitoring system. PAIMANA reports a project's current status; PRISM adds:
+PRISM is an AI decision-support layer over PAIMANA/OCMS data. It turns the monthly Flash Reports into an early-warning and prioritisation system, and it runs on **real PAIMANA data**: 24 monthly Flash Reports (Jun 2024 – Aug 2026), 3,076 projects and 46,547 project-months, extracted from the PDFs in `data/reports/`.
 
-* **Trusted data**: finds missing, stale, contradictory and anomalous CUF values *before* any prediction and gives every project a data-confidence score.
-* **Early warnings**: calibrated probabilities of a **cost escalation**, **schedule slip** or **implementation stall** within **3, 6 and 12 months**.
-* **Risk trajectory**: tracks how fast risk is changing (velocity) and whether that change is speeding up (acceleration), so a project that is quietly getting worse gets flagged before it turns red.
-* **Explainable decision support**: combines SHAP drivers, statistical benchmarks, historical analogues, predicted final overrun ranges (P10/P50/P90), what-if scenarios and CUF sufficiency, then turns them into prioritised review pathways.
-* **Portfolio intelligence**: finds recurring bottlenecks, shows which bottlenecks precede overruns, and gives ministry/sector/state fingerprints and contractor benchmarks.
-* **Closed loop**: records administrative decisions and monitors risk afterwards against a control baseline of cases where no action was taken.
-* **Air-gapped AI**: a local Ollama **Qwen 2.5 3B** answers questions using only an evidence package. A **grounding validator** then checks every number and citation in the answer.
+| Problem-statement outcome | Where in PRISM |
+| --- | --- |
+| a. Cost overrun prediction model | Cost-escalation early warnings (3/6/12 months) + quantile model of final cost growth (P10/P50/P90) |
+| b. Time overrun prediction model | Schedule-slip early warnings + final time-overrun model + statsmodels completion forecast |
+| c. Project risk scoring framework | Composite risk 0–100, Red/Amber/Green calibrated on history, risk trajectory, Priority Attention Index |
+| d. Early warning alert system | Calibrated alerts per dimension × horizon, velocity-drop anomalies · *Early warnings* page |
+| e. Benchmarking & comparative analytics | Ministry / sector / state / implementing-agency comparison and trends · *Benchmarking* page |
+| f. Cost escalation driver analysis | Overrun concentration (Pareto), delay–cost link, statsmodels OLS drivers, SHAP · *Cost drivers* page |
+| g. AI-powered monitoring dashboard | React dashboard: overview, trends, project pages, map, warnings, models, data trust |
+| h. LLM-enabled project assistant | Local Ollama **Qwen 2.5 3B** + Evidence Packager + Grounding Validator (works offline without the LLM) |
+| i. Documentation & deployment | This README, OpenAPI docs at `/docs`, `docker-compose.yml`, pytest suite |
 
-```
-PAIMANA/OCMS data ─► Data Trust ─► Point-in-time features ─► Risk models (XGBoost, 3 dims × 3 horizons)
-        │                                                        │
-        │                          Risk trajectory (velocity, acceleration) ◄┘
-        │                                  │
-        └──► Portfolio intelligence ◄── Early warnings · RAG · Priority index ──► Evidence packager ─► Qwen 2.5 3B + Grounding validator
-                                           │
-                                  Decision record ─► Outcome monitor (closed loop)
-```
+Technical dimensions: **(a)** statistical and ML models for cost, time and implementation risk; **(b)** an AI/ML vs conventional-statistics benchmark with significance tests, lead times and false alarms; **(c)** CUF sufficiency, meaning CUF fields alone vs CUF plus variables the CUF doesn't capture.
 
-## Quick start (local)
+## Results on the real PAIMANA data
+
+Models are evaluated on **769 held-out projects** that took no part in training. Projects are split 60/15/25 into train, calibrate and test sets, never by row.
+
+| Finding | Result |
+| --- | --- |
+| Early-warning accuracy (XGBoost ROC-AUC) | **0.77 – 0.89** across the 9 models (cost / schedule / implementation × 3, 6, 12 months) |
+| (b) AI/ML vs conventional statistics | XGBoost beats logistic regression **significantly on all 9 models**: +0.09 to +0.16 AUC (project-clustered bootstrap, p < 0.01) |
+| Early-warning lead time (12-month models) | Schedule revisions: 97% flagged in advance, mean **11.3 months** ahead, 29% false-alarm rate (logistic regression: 37%). Cost revisions: 59% flagged at a **9%** false-alarm rate (logistic regression: 87% detected but 41% false alarms) |
+| (c) CUF sufficiency | Adding non-CUF context gives a **significant uplift on all 9 models** (+0.02 to +0.10 AUC). The context variables are the implementing agency's, state's and sector's track record on *other* projects, derived point-in-time |
+| Final-overrun regression | Hard to beat the naive "no further growth" baseline (cost MAE 7.0 vs 6.1 pp; time 11.5 vs 11.6 months). Reported as-is: two years of history is short for predicting final outcomes |
+| Cost escalation drivers | ₹3.8 lakh Cr overrun across 458 ongoing projects, **104 of which account for 80%**. Water resources (26%) and railways (24%) lead. Each month of slippage is associated with +0.7 pp cost growth (OLS, p < 0.001) |
+
+The extraction was checked against the official figures: `FlashReport_April2026.pdf` reproduces exactly 1,981 ongoing projects, ₹37.13 / ₹42.78 / ₹20.36 lakh Cr (original cost / revised cost / expenditure), 17 ministries and 22 sectors. A test covers this.
+
+## Quick start
 
 Requirements: Python ≥ 3.11 and Node ≥ 20. [Ollama](https://ollama.com) is optional.
 
 ```bash
-# 1. API (the first start generates data and trains every model, about 2 min; later starts load from cache)
+# 1. API: loads data/real/ and trains every model (~2 min first time, cached afterwards)
 cd backend
 pip install -r requirements-dev.txt
-uvicorn prism.api.main:app --port 8000        # docs at http://localhost:8000/docs
+uvicorn prism.api.main:app --port 8000        # API docs: http://localhost:8000/docs
 
-# 2. UI
+# 2. Dashboard
 cd ../frontend
 npm install
-npm run dev                                   # http://localhost:5173 (proxies /api to :8000)
+npm run dev                                   # http://localhost:5173
 
-# 3. (optional) local LLM
+# 3. Optional: local LLM for fluent assistant answers
 ollama pull qwen2.5:3b && ollama serve
 ```
 
-Without Ollama, the assistant still works. It builds its answers directly from the evidence package, and they pass the same grounding validation.
+Or with Docker: `docker compose up --build` (dashboard http://localhost:8080). This runs Ollama and pulls `qwen2.5:3b` once.
 
-Other useful commands:
+## Data
 
-```bash
-python -m prism.data.generator --projects 700   # regenerate the synthetic dataset into data/raw/
-python -m prism --force                          # retrain the full pipeline from the command line
-python -m pytest                                 # backend test suite (from backend/)
+```
+data/reports/   Flash Report PDFs, as published (input)
+data/real/      one extracted table per month: paimana_YYYY-MM.csv (used by the app)
+data/raw/       synthetic demo data, generated only when data/real/ is empty (not committed)
 ```
 
-### Docker
+To add a new month, put the PDF in `data/reports/` and either click **Data sources → Import PDFs & retrain**, or run:
 
 ```bash
-docker compose up --build        # UI http://localhost:8080 · API http://localhost:8000
+cd backend
+python -m prism.data.pdf_import    # PDFs -> data/real/ (cached per month; --force to redo)
+python -m prism.data.check         # what was understood + whether there is enough history
+python -m prism --force            # retrain
 ```
 
-The compose file runs Ollama, pulls `qwen2.5:3b` once, and connects the API to it. At air-gapped sites, pre-load the `ollama` volume.
+**What is imported.**
 
-## Using real PAIMANA exports
-
-The portal has no public bulk download, so the repository ships a **simulation-based synthetic dataset** in `data/raw/`. To use real data, drop exports with these columns into `data/raw/`, or upload them via `POST /api/data/upload`, which validates them and retrains in the background:
-
-| File | Required columns |
+| Report | Imported |
 | --- | --- |
-| `project_master.csv` | `project_id, project_name, ministry, sector, state, start_date, original_completion, original_cost_cr` (optional: `latitude, longitude, implementing_agency, contractor_name` and the non-CUF columns below) |
-| `monthly_snapshots.csv` | `project_id, report_month, physical_progress_pct, cumulative_expenditure_cr, revised_cost_cr, revised_completion, remarks` (optional: `status`) |
-| `macro_indicators.csv` *(optional)* | `month, cci_yoy_pct` |
-| `interventions_history.csv` *(optional)* | `project_id, intervention_month, action_type, description, authority` |
+| PAIMANA Flash Reports (2025+) and MoSPI "List of Tables" Flash Reports (2024 – early 2025) | Project tables |
+| Quarterly QPISR reports | Only for months without a monthly report |
+| OCMS 2020–23 reports | Not yet: no physical-progress column |
+| Review / synopsis reports | No project-level tables |
 
-Bottleneck categories come from the free-text `remarks` (`prism/engines/remarks.py`). PRISM never relies on a pre-labelled category column.
+`data/reports/README.md` has the details.
 
-The simulator (`prism/data/generator.py`) produces 700 projects from 2010–2026 as monthly panels. Their portfolio cost escalation is about 15%, which matches PAIMANA's April 2026 figure of ₹37.13 → ₹42.78 lakh Cr. It includes:
-* realistic precursors: bottleneck remarks appear before revisions, and spending runs ahead of physical progress before cost revisions;
-* non-CUF drivers: contractor credit, land-acquisition friction, weather/geopolitical exposure and a construction-cost index;
-* historical interventions, about 60% of which actually help;
-* injected data defects.
+**Linking across months.**
+* Projects are linked by PAIMANA code.
+* Older reports link through the legacy OCMS code, or through an identical sanctioned cost plus a similar name.
+* Months without a report become explicit gaps (never treated as "no progress").
+* Projects that leave the list are closed as Completed (≥ 95% progress) or Dropped.
 
-## Tech stack (as proposed)
+CSV/Excel exports can also be used directly; see `data/real/README.md` for accepted column names.
+
+## How it works
+
+```
+Flash Report PDFs ─► PDF importer ─► Canonical monthly panel ─► Data Trust (rules + IsolationForest)
+    ─► point-in-time features ─► XGBoost early-warning models (3 risks × 3 horizons, benchmarked)
+    ─► risk trajectory (velocity, acceleration) ─► warnings · RAG · Priority index
+    ─► SHAP / analogues / forecasts / scenarios ─► Evidence Packager ─► Qwen 2.5 3B + Grounding Validator
+    ─► decision record ─► outcome monitor (closed loop)
+```
+
+**Labels without look-ahead.** Features for month *t* use only what was reported up to *t*. A test checks this by truncating the data. Labels look *h* months ahead:
+* **Cost:** growth rises by ≥ 5 pp.
+* **Schedule:** revised completion slips by ≥ 3 more months.
+* **Implementation stall:** progress below a quarter of the planned pace.
+
+A window counts only if the project actually reported at both ends.
+
+**Alerts and RAG.**
+* Alert thresholds are tuned on the calibration projects. 3-month alerts favour precision (F0.7); 6- and 12-month alerts are balanced (F1).
+* A 3-month stall alert is *Critical* only when the 6-month model agrees, because physical progress is reported in lumps.
+* Red/Amber bands are the 85th / 60th percentiles of historical risk. A deteriorating portfolio therefore shows more Reds, rather than a fixed share.
+
+**Grounded assistant.** Every answer is built from citable evidence items (E1…En). The validator checks each number and citation against the evidence. A failing LLM answer gets one retry and then falls back to a deterministic evidence-composed answer.
+
+## Tech stack
 
 | Layer | Implementation |
 | --- | --- |
-| Data & statistics | Python, pandas, NumPy, SciPy, **statsmodels** (Holt damped-trend / ARIMA forecasting, OLS baseline) |
-| Predictive ML | **XGBoost** (production), **HistGradientBoosting** (challenger), logistic regression (statistical baseline), **IsolationForest** (data anomalies), quantile GBM (overrun ranges) |
-| Explainability | **SHAP** TreeExplainer, **permutation importance**, custom risk-trajectory engine |
+| Data & statistics | Python, pandas, NumPy, SciPy, **statsmodels** (Holt / ARIMA forecasts, OLS driver model), pdfplumber |
+| Predictive ML | **XGBoost** (production), **HistGradientBoosting** (challenger), logistic regression (baseline), **IsolationForest**, quantile GBM |
+| Explainability | **SHAP**, **permutation importance**, risk-trajectory engine |
 | Backend | **FastAPI**, **Pydantic**, **Uvicorn**, SQLite (decision records) |
 | LLM | **Ollama + Qwen 2.5 3B**, Evidence Packager, Grounding Validator |
 | Frontend | **React**, **TypeScript**, **Tailwind CSS**, **Vite**, **Apache ECharts**, **Leaflet** |
@@ -93,68 +129,27 @@ The simulator (`prism/data/generator.py`) produces 700 projects from 2010–2026
 
 ```
 backend/prism/
-  config.py                  thresholds, horizons, env-overridable settings (PRISM_*)
-  data/generator.py          synthetic PAIMANA/OCMS simulator
-  engines/canonical.py       canonical project model (joins raw exports)
-  engines/remarks.py         bottleneck extraction from free-text remarks
-  engines/trust.py           Data Trust engine (rules + IsolationForest, cleaning, confidence score)
-  engines/features.py        point-in-time features + 3/6/12-month labels
-  engines/risk_models.py     classifiers, benchmark, bootstrap significance, CUF sufficiency, lead times, quantile regressors
-  engines/trajectory.py      risk velocity/acceleration, early warnings, RAG
-  engines/explain.py         SHAP drivers
-  engines/forecasting.py     statsmodels progress/expenditure forecasts, projected completion
-  engines/analogues.py       stage-matched historical analogues
-  engines/scenarios.py       what-if re-scoring (model sensitivity, not causal)
-  engines/portfolio.py       systemic bottlenecks, fingerprints, contractor benchmarks
-  engines/interventions.py   decision records + closed-loop outcome evaluation
-  engines/evidence.py        Evidence Packager + review pathways
-  engines/llm.py             Ollama client, Grounding Validator, deterministic grounded answers
-  pipeline.py                orchestration + on-disk cache keyed by a data fingerprint
-  api/main.py                REST API
-backend/tests/               pytest suite (leakage check, grounding, API)
-frontend/src/pages/          Overview · Early warnings · Projects · Project detail · Map · Intelligence ·
-                             Interventions · Assistant · Model benchmark · Data trust
+  data/pdf_import.py        Flash Report PDF extraction, cross-era project linking
+  data/check.py             validate a data folder without training
+  data/generator.py         synthetic demo data (only when no real data is present)
+  engines/canonical.py      loading, column matching, gaps, project lifecycle
+  engines/trust.py          Data Trust engine and confidence score
+  engines/features.py       point-in-time features, portfolio-context variables, labels
+  engines/risk_models.py    models, benchmark, significance, CUF sufficiency, lead times
+  engines/trajectory.py     risk velocity/acceleration, warnings, RAG
+  engines/analytics.py      trends, benchmarking, cost-driver analysis
+  engines/…                 SHAP, forecasting, analogues, scenarios, portfolio, interventions, evidence, LLM
+  pipeline.py · api/main.py orchestration + cache · REST API
+backend/tests/              pytest (leakage, PDF parsing vs official totals, grounding, API)
+frontend/src/pages/         Overview, Trends, Warnings, Projects, Project, Map, Benchmarking, Cost drivers,
+                            Systemic patterns, Model benchmark, Interventions, Assistant, Data trust, Data sources
+docs/                       problem statement and pipeline design
 ```
 
-## Methodology notes
+## Limitations
 
-**Labels without look-ahead.** Each project-month gets features built only from data reported up to that month; a test verifies this by truncating the data. Labels look *h* months ahead:
-* **Cost:** cost growth rises by at least 5 pp.
-* **Schedule:** the revised completion date slips by at least 3 more months.
-* **Implementation:** progress falls below 50% of the planned pace. The first 4 mobilisation months are excluded.
-
-Windows that have not been observed yet are left unlabelled.
-
-**Evaluation.** Projects (not rows) are split 60/15/25 into train, calibrate and test sets. Alert thresholds are chosen on the calibration split. 3-month (*Critical*) alerts use F0.7, which favours precision so urgent alerts are worth acting on; 6- and 12-month alerts use F1. All metrics are reported on unseen projects.
-
-**AI/ML vs statistics** (ps.md dimension 2). XGBoost is compared with logistic regression using a project-clustered bootstrap: 95% CI and p-value on the AUC difference. Lead time (how many months before a real revision the alert first fires) and false-alarm rate are reported per model.
-
-**CUF sufficiency** (dimension 3). The same algorithm and split are run with CUF fields only and with CUF plus non-CUF fields. This is reported overall and for the early stage of a project (under 35% of its schedule elapsed).
-
-**RAG.** A project is **Red** if any of these hold:
-* 3-month warnings in two or more dimensions;
-* a 3-month warning on a deteriorating project;
-* composite risk ≥ 45.
-
-It is **Amber** if it has a 3- or 6-month warning, a velocity-drop anomaly, or composite risk ≥ 20. Otherwise it is **Green**.
-
-**Priority Attention Index.** 40% severity, 20% momentum, 20% remaining financial exposure, 20% warning urgency.
-
-### Results on the bundled synthetic data (held-out projects)
-
-| | Result |
-| --- | --- |
-| Early-warning ROC-AUC (XGBoost) | 0.79–0.92 across the 9 dimension × horizon models |
-| ML vs logistic regression | Significantly better for cost (all horizons, +0.07 to +0.08 AUC), 3-month schedule, and 3-month stall; **no significant difference** at longer schedule/stall horizons |
-| Final cost-growth MAE | 6.2 pp (quantile GBM) vs 7.1 (OLS) vs 13.4 (naive "no further growth") |
-| Final time-overrun MAE | 7.1 months vs 8.0 (OLS) vs 17.2 (naive) |
-| CUF sufficiency | Non-CUF variables add **no significant** uplift in this simulation; the framework reports it honestly |
-
-Seeds are fixed, so a retrain should reproduce these numbers. They describe the simulator, not the real portfolio. The purpose of the benchmark module is to run the same comparisons on real OCMS/PAIMANA history.
-
-## Known limitations
-
-* Everything is trained on synthetic data until real exports are connected. On synthetic templates the remarks classifier is trivially accurate; real narratives will need the lexicon extended, or the LLM used as a fallback classifier.
-* The 80% quantile intervals for final overrun under-cover on held-out projects (about 50–57%). Treat them as indicative ranges.
-* Scenario analysis and intervention effectiveness are **not causal estimates**, and the UI says so where they are shown.
-* Map tiles come from OpenStreetMap. In an air-gapped deployment, point `TileLayer` at an internal tile server.
+* The PDFs carry no free-text remarks. Bottleneck analysis therefore only works with remark-bearing exports (CSV/Excel) and is empty on the Flash Report data.
+* History is 27 months, with some short or missing editions (e.g. Jul–Nov 2025 list only about 800 projects). The 2020–23 OCMS reports would add depth but lack physical progress.
+* Some report figures are inconsistent between editions (e.g. revised cost below original). They are shown as published. The Data Trust engine flags contradictions and anomalies.
+* Scenario analysis and intervention effects are associations, not causal estimates. The UI says so.
+* Map positions are state centroids (the reports give no coordinates). Map tiles need internet access or an internal tile server.

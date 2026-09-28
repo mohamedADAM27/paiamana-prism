@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bar, Card, ErrorBox, Loading, PageHeader, RagBadge, Select, TrajBadge } from "../components/ui";
-import { qs, useApi } from "../lib/api";
+import { Bar, Card, ErrorBox, ExportButton, Loading, PageHeader, RagBadge, Select, TrajBadge } from "../components/ui";
+import { api, qs, useApi } from "../lib/api";
+import { downloadCsv } from "../lib/csv";
 import { fmtCr, fmtNum, fmtPct } from "../lib/format";
 import type { Meta, ProjectSummary } from "../lib/types";
 
@@ -44,7 +45,11 @@ export default function ProjectsPage() {
             <Select value={f.sector} onChange={set("sector")} options={meta.data?.sectors ?? []} placeholder="All sectors" />
             <Select value={f.rag} onChange={set("rag")} options={["Red", "Amber", "Green"]} placeholder="Any RAG" />
             <Select value={f.trajectory} onChange={set("trajectory")} options={["Rapidly Deteriorating", "Deteriorating", "Stable", "Improving"]} placeholder="Any trajectory" />
-            <Select value={f.status} onChange={set("status")} options={["Ongoing", "Completed"]} placeholder="Any status" />
+            <Select value={f.status} onChange={set("status")} options={["Ongoing", "Completed", "Dropped"]} placeholder="Any status" />
+            <ExportButton onClick={async () => {
+              const all = await api<{ items: ProjectSummary[] }>(`/projects${qs({ ...f, status: f.status || "all", sort: sort.key, order: sort.order, limit: 1000 })}`);
+              downloadCsv("prism_projects.csv", all.items as unknown as Record<string, unknown>[]);
+            }} />
           </div>
         }>
         {isLoading ? <Loading /> : error ? <div className="p-4"><ErrorBox error={error} /></div> : (
@@ -65,7 +70,7 @@ export default function ProjectsPage() {
                 <tbody>
                   {data?.items.map((p) => (
                     <tr key={p.project_id} className="cursor-pointer" onClick={() => navigate(`/projects/${p.project_id}`)}>
-                      <td><div className="font-medium text-slate-900">{p.project_name}</div><div className="muted">{p.project_id} · {p.ministry} · {p.state}</div></td>
+                      <td className="max-w-md"><div className="line-clamp-2 font-medium text-slate-900" title={p.project_name}>{p.project_name}</div><div className="muted">{p.project_id} · {p.ministry} · {p.state}</div></td>
                       <td><RagBadge rag={p.rag} /></td>
                       <td><TrajBadge t={p.trajectory} /></td>
                       <td className="text-right tabular-nums">{fmtNum(p.risk_composite)}</td>

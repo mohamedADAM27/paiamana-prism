@@ -7,3 +7,6 @@ node_modules/
 frontend/dist/
 .env
 *.tsbuildinfo
+
+# synthetic demo data is generated on demand (python -m prism.data.generator)
+data/raw/

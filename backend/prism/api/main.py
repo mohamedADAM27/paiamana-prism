@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from prism.api.schemas import AskRequest, Health, InterventionCreate, ProjectPage
 from prism.config import DIMENSIONS, HORIZONS, settings
+from prism.engines import analytics
 from prism.engines import interventions as ivx
 from prism.engines import scenarios
 from prism.engines.canonical import EXTENSIONS, load_raw, resolve_source, source_files
@@ -47,6 +48,8 @@ class Runtime:
         self.store = ivx.InterventionStore(settings.db_path)
         self.assistant = Assistant()
         self._iv_cache: tuple[str, int, pd.DataFrame, dict] | None = None
+        self.importing = False
+        self.import_results: list[dict] = []
 
     def build(self, force: bool = False) -> None:
         with self.lock:
@@ -177,6 +180,9 @@ def data_status():
     return clean({
         "active_source": st.meta.get("data_source") if st else None, "configured_source": source,
         "real_folder": str(real), "real_files": files, "building": rt.building, "last_error": rt.error,
+        "importing": rt.importing, "import_results": rt.import_results,
+        "report_pdfs": sorted(str(p.relative_to(settings.data_dir / "reports"))
+                              for p in (settings.data_dir / "reports").rglob("*.pdf")) if (settings.data_dir / "reports").is_dir() else [],
         "loaded": {k: st.meta.get(k) for k in ("data_dir", "files", "ingest_notes", "first_month", "n_projects")} if st else None,
         "as_of": st.as_of if st else None,
     })
@@ -215,6 +221,27 @@ async def upload(files: list[UploadFile] = File(...)):
             "detail": "Saved to data/real/; retraining on real data in the background."}
 
 
+@app.post("/api/data/import-reports", tags=["system"])
+def import_reports_ep():
+    """Extract every Flash Report PDF under data/reports/ into data/real/, then retrain."""
+    if rt.building or rt.importing:
+        return {"status": "already_running"}
+
+    def job():
+        from prism.data.pdf_import import import_reports
+        rt.importing = True
+        try:
+            rt.import_results = import_reports(jobs=4)
+        except Exception as e:  # noqa: BLE001
+            rt.import_results = [{"file": "-", "status": "error", "detail": str(e)}]
+        finally:
+            rt.importing = False
+        rt.build(force=True)
+
+    threading.Thread(target=job, daemon=True).start()
+    return {"status": "started"}
+
+
 # --------------------------------------------------------------------------- portfolio
 @app.get("/api/portfolio/summary", tags=["portfolio"])
 def portfolio_summary():
@@ -228,9 +255,10 @@ def portfolio_summary():
         "as_of": st.as_of,
         "kpis": {
             "projects": len(L), "ongoing": len(live), "completed": int((L["status"] == "Completed").sum()),
-            "original_cost_cr": L["original_cost_cr"].sum(), "revised_cost_cr": L["revised_cost_cr"].sum(),
-            "expenditure_cr": L["expenditure"].sum(),
-            "cost_escalation_pct": (L["revised_cost_cr"].sum() / L["original_cost_cr"].sum() - 1) * 100,
+            # cost figures cover ongoing projects, as in the Flash Report headline
+            "original_cost_cr": live["original_cost_cr"].sum(), "revised_cost_cr": live["revised_cost_cr"].sum(),
+            "expenditure_cr": live["expenditure"].sum(),
+            "cost_escalation_pct": (live["revised_cost_cr"].sum() / live["original_cost_cr"].sum() - 1) * 100,
             "avg_risk": live["risk_composite"].mean(), "avg_data_confidence": L["data_confidence"].mean(),
             "delayed_projects": int((live["slip_months"] > 0).sum()),
             "cost_overrun_projects": int((live["cost_growth_pct"] > 0.5).sum()),
@@ -250,7 +278,27 @@ def portfolio_summary():
 def portfolio_intelligence():
     st = rt.require()
     return clean({k: st.portfolio[k] for k in ("bottleneck_frequency", "bottleneck_impact", "recurring", "by_ministry",
-                                                "by_sector", "by_state", "contractors", "patterns")})
+                                                "by_sector", "by_state", "agencies", "contractors", "patterns")})
+
+
+@app.get("/api/portfolio/trends", tags=["portfolio"])
+def portfolio_trends():
+    st = rt.require()
+    return clean(analytics.portfolio_trends(st.panel))
+
+
+@app.get("/api/benchmark", tags=["analytics"])
+def benchmark_groups(by: str = Query("ministry", pattern="^(ministry|sector|state|implementing_agency)$")):
+    """Benchmarking & comparative analytics across ministries, sectors, states or agencies."""
+    st = rt.require()
+    return clean(analytics.benchmark(st.latest, st.panel, by))
+
+
+@app.get("/api/drivers/cost", tags=["analytics"])
+def cost_drivers():
+    """Cost escalation driver analysis: where the overrun sits and what it is associated with."""
+    st = rt.require()
+    return clean(analytics.cost_drivers(st.latest, st.global_shap))
 
 
 @app.get("/api/map", tags=["portfolio"])
@@ -273,7 +321,7 @@ def list_projects(
     m = pd.Series(True, index=L.index)
     for col, val in (("ministry", ministry), ("sector", sector), ("state", state), ("rag", rag),
                      ("trajectory", trajectory), ("status", status)):
-        if val:
+        if val and val != "all":
             m &= L[col].isin(val.split(","))
     if q:
         m &= L["project_id"].str.contains(q, case=False, regex=False) | L["project_name"].str.contains(q, case=False, regex=False)

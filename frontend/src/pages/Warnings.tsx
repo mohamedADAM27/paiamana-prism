@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, ErrorBox, Loading, PageHeader, RagBadge, SeverityBadge, TrajBadge } from "../components/ui";
+import { Card, ErrorBox, ExportButton, Loading, PageHeader, RagBadge, SeverityBadge, TrajBadge } from "../components/ui";
+import { downloadCsv } from "../lib/csv";
 import { qs, useApi } from "../lib/api";
 import { DIM_COLOR, fmtNum, fmtProb } from "../lib/format";
 import type { Meta, Warning } from "../lib/types";
@@ -51,6 +52,7 @@ export default function WarningsPage() {
               <option value="">All ministries</option>
               {meta.data?.ministries.map((m) => <option key={m}>{m}</option>)}
             </select>
+            {data && <ExportButton onClick={() => downloadCsv(`prism_warnings_${h}m.csv`, data as unknown as Record<string, unknown>[])} />}
           </div>
         }>
         {isLoading ? <Loading /> : error ? <div className="p-4"><ErrorBox error={error} /></div> : (
@@ -60,7 +62,7 @@ export default function WarningsPage() {
               <tbody>
                 {data?.map((w, i) => (
                   <tr key={i} className="cursor-pointer" onClick={() => navigate(`/projects/${w.project_id}`)}>
-                    <td><div className="font-medium text-slate-900">{w.project_name}</div><div className="muted">{w.project_id} · {w.ministry}</div></td>
+                    <td className="max-w-md"><div className="line-clamp-2 font-medium text-slate-900" title={w.project_name}>{w.project_name}</div><div className="muted">{w.project_id} · {w.ministry}</div></td>
                     <td>
                       <span className="chip" style={{ color: DIM_COLOR[w.dimension], background: `${DIM_COLOR[w.dimension]}14` }}>{w.warning}</span>
                       {w.source === "anomaly" && <div className="muted mt-1">anomaly rule</div>}

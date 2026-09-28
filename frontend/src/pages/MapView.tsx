@@ -31,7 +31,7 @@ export default function MapPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Select value={ministry} onChange={setMinistry} options={meta.data?.ministries ?? []} placeholder="All ministries" />
-            <Select value={rag} onChange={setRag} options={["Red", "Amber", "Green", "Completed"]} placeholder="Any RAG" />
+            <Select value={rag} onChange={setRag} options={["Red", "Amber", "Green", "Completed", "Dropped"]} placeholder="Any RAG" />
             <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Include completed</label>
           </div>
         } />

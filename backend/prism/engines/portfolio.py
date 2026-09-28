@@ -1,10 +1,19 @@
 """Portfolio intelligence: systemic bottlenecks, sector/ministry fingerprints, contractor benchmarks."""
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
 
 from prism.engines.remarks import CATEGORY_LABELS
+
+
+def ministry_label(name) -> str:
+    """'Railways' -> 'Ministry of Railways'; names that already say Ministry/Department are kept."""
+    name = str(name)
+    return name if re.match(r"(ministry|department|dept)\b", name, re.I) else f"Ministry of {name}"
+
 
 def _active(bn: pd.Series) -> pd.Series:
     return ~bn.isin(["none", "unknown"])
@@ -72,14 +81,22 @@ def fingerprints(latest: pd.DataFrame, by: str) -> list[dict]:
                              for k, v in row.items()}} for idx, row in t.iterrows()]
 
 
-def contractor_benchmark(latest: pd.DataFrame, min_projects: int = 2) -> list[dict]:
-    g = latest.groupby("contractor_name")
+def entity_benchmark(latest: pd.DataFrame, key: str, min_projects: int = 2) -> list[dict]:
+    """Performance of implementing agencies / contractors across all their projects."""
+    if key not in latest.columns:
+        return []
+    known = latest[~latest[key].astype("string").isin(["Not reported", "Unknown"]) & latest[key].notna()]
+    if known.empty:
+        return []
+    g = known.groupby(key)
     t = g.agg(projects=("project_id", "size"), ongoing=("status", lambda s: int((s == "Ongoing").sum())),
+              completed=("status", lambda s: int((s == "Completed").sum())),
               avg_slip=("slip_months", "mean"), avg_cost_growth=("cost_growth_pct", "mean"),
-              avg_risk=("risk_composite", "mean"), credit=("contractor_credit_score", "first"),
-              red=("rag", lambda s: int((s == "Red").sum())))
+              avg_risk=("risk_composite", "mean"), revised_cost_cr=("revised_cost_cr", "sum"),
+              red=("rag", lambda s: int((s == "Red").sum())),
+              delayed_share=("slip_months", lambda s: float((s > 0).mean() * 100)))
     t = t[t["projects"] >= min_projects].sort_values("avg_risk", ascending=False)
-    return [{"contractor": idx, **{k: round(float(v), 2) for k, v in row.items()}} for idx, row in t.iterrows()]
+    return [{"name": idx, **{k: round(float(v), 2) for k, v in row.items()}} for idx, row in t.iterrows()]
 
 
 def systemic_patterns(latest: pd.DataFrame, impact: list[dict], freq: dict) -> list[str]:
@@ -102,5 +119,5 @@ def systemic_patterns(latest: pd.DataFrame, impact: list[dict], freq: dict) -> l
     if len(det):
         m = det["ministry"].value_counts()
         out.append(f"{len(det)} ongoing projects are on a deteriorating risk trajectory; {m.iloc[0]} of them are under "
-                   f"the Ministry of {m.index[0]}.")
+                   f"the {ministry_label(m.index[0])}.")
     return out

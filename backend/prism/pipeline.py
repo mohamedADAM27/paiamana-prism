@@ -26,7 +26,7 @@ from prism.engines.canonical import build_canonical, load_raw, resolve_source, s
 from prism.engines.explain import global_shap, shap_for_latest
 from prism.engines.features import build_features
 from prism.engines.risk_models import RiskSuite
-from prism.engines.trajectory import add_trajectory, early_warnings, rag_status
+from prism.engines.trajectory import add_trajectory, early_warnings, rag_bands, rag_status
 from prism.engines.trust import clean_and_flag, project_trust
 
 log = logging.getLogger("prism.pipeline")
@@ -113,14 +113,18 @@ def build_state(raw_dir: Path | None = None, source: str = "custom") -> PrismSta
 
     log.info("Training risk models (3 dimensions x 3 horizons, benchmarked)")
     suite = RiskSuite().fit(feats)
-    panel = pd.concat([feats, suite.predict(feats)], axis=1)
+    scores = suite.predict(feats)
+    # months without a report keep the last reported risk (no re-scoring of carried-forward values)
+    scores = scores.where(feats["reported"]).groupby(feats["project_id"]).ffill().fillna(scores)
+    panel = pd.concat([feats, scores], axis=1)
     panel = add_trajectory(panel)
 
     latest = panel.groupby("project_id", sort=False).tail(1).copy()
     latest = latest.merge(trust, on="project_id", how="left")
     latest = pd.concat([latest.reset_index(drop=True), suite.predict_overruns(latest).reset_index(drop=True)], axis=1)
     warnings = early_warnings(latest, suite.thresholds)
-    latest["rag"] = rag_status(latest, warnings).to_numpy()
+    bands = rag_bands(panel)
+    latest["rag"] = rag_status(latest, warnings, bands).to_numpy()
     latest["priority_index"] = priority_index(latest, warnings).to_numpy()
     latest["n_warnings"] = latest["project_id"].map(warnings.groupby("project_id").size()).fillna(0).astype(int)
     panel = panel.merge(latest[["project_id", "rag"]], on="project_id", how="left")
@@ -136,7 +140,8 @@ def build_state(raw_dir: Path | None = None, source: str = "custom") -> PrismSta
         "bottleneck_frequency": freq, "bottleneck_impact": impact,
         "recurring": pf.recurring_bottlenecks(panel, latest),
         "by_ministry": pf.fingerprints(latest, "ministry"), "by_sector": pf.fingerprints(latest, "sector"),
-        "by_state": pf.fingerprints(latest, "state"), "contractors": pf.contractor_benchmark(latest),
+        "by_state": pf.fingerprints(latest, "state"), "agencies": pf.entity_benchmark(latest, "implementing_agency"),
+        "contractors": pf.entity_benchmark(latest, "contractor_name"),
         "patterns": pf.systemic_patterns(latest, impact, freq),
     }
     state = PrismState(
@@ -146,7 +151,7 @@ def build_state(raw_dir: Path | None = None, source: str = "custom") -> PrismSta
         fingerprint=data_fingerprint(raw_dir), build_seconds=round(time.time() - t0, 1),
         meta={"n_projects": int(latest.shape[0]), "n_snapshots": int(panel.shape[0]), "version": PIPELINE_VERSION,
               "data_source": source, "data_dir": str(raw_dir), "files": raw["files"], "ingest_notes": raw["notes"],
-              "first_month": panel["report_month"].min().strftime("%Y-%m")},
+              "first_month": panel["report_month"].min().strftime("%Y-%m"), "rag_bands": bands},
     )
     log.info("Pipeline built in %.1fs", state.build_seconds)
     return state
