@@ -28,7 +28,10 @@ export default function App() {
   const status = health.data?.status;
   const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (health.data) return setSlow(false);
+    if (health.data) {
+      setSlow(false);
+      return;
+    }
     const t = window.setTimeout(() => setSlow(true), 8000);
     return () => window.clearTimeout(t);
   }, [health.data]);

@@ -27,7 +27,8 @@ export function ChatPanel({ projectId, suggestions, height = 460 }: { projectId?
   const [err, setErr] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const llmOn = useApi<LlmStatus>("/llm/status").data?.available ?? false;
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [turns]);
+  // block body: newer Chrome returns a Promise from scrollIntoView, which React would treat as a cleanup
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [turns]);
 
   const ask = async (question: string) => {
     if (!question.trim() || busy) return;

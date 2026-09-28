@@ -171,7 +171,7 @@ export function Layout() {
   const { data: health } = useApi<Health>("/health", { refetchInterval: 15_000 });
   const [menu, setMenu] = useState(false);
   const loc = useLocation();
-  useEffect(() => setMenu(false), [loc.pathname]);
+  useEffect(() => { setMenu(false); }, [loc.pathname]);
   const real = health?.data_source === "real";
 
   return (
